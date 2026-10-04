@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/devela/src/text/unicode/grapheme/scanner/machine/state.rs`."><title>state.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../../../../../" data-static-root-path="../../../../../../../static.files/" data-current-crate="devela" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0-nightly (0abfedbc7 2026-10-02)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../../../../src-files.js"></script><script defer src="../../../../../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../../../static.files/favicon-044be391.svg"><script>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/devela/src/text/unicode/grapheme/scanner/machine/state.rs`."><title>state.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../../../../../" data-static-root-path="../../../../../../../static.files/" data-current-crate="devela" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0-nightly (db8f076d2 2026-10-03)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../../../../src-files.js"></script><script defer src="../../../../../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../../../static.files/favicon-044be391.svg"><script>
   document.addEventListener("DOMContentLoaded", async function() {
     // Ensure this script runs only once per page load
     if (window.scriptLoaderInitialized) return;
@@ -122,14 +122,31 @@
     }
   });
 </script>
+
 <style>
 /* hidden doctest helpers */
 .docblock .devela-hide-next,
 .docblock .devela-hide-next + * { display: none !important; }
 .docblock .example-wrap:has(> pre.rust-example-rendered > code:empty) { display: none; }
+
 /* doc metadata */
-.docblock p:has(> sup._doc_location) { margin-bottom: 0; }
-.docblock p:has(> sup._doc_test_size_of:only-child) { margin-bottom: 0; }
+.docblock > p:has(> sup._doc_meta) {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.4rem 0.3rem 0 0.3rem;
+  background-color: var(--code-block-background-color);
+  background-color: color-mix(in srgb,
+    var(--code-block-background-color) 50%, var(--main-background-color));
+}
+/* A metadata row with another metadata row later is not the last row. */
+.docblock > p:has(> sup._doc_meta):has(~ p > sup._doc_meta) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+/* A metadata row with another metadata row before it is not the first row. */
+.docblock > p:has(> sup._doc_meta) ~ p:has(> sup._doc_meta) {
+  padding-top: 0;
+}
 </style>
 
 <style>
@@ -204,15 +221,15 @@ document.addEventListener("DOMContentLoaded", function () {
         '<a class="wip" href="https://andamira.github.io/devela/wip/devela/">WIP</a>' +
         '<span>devela 0.30.0-wip</span>' +
         '<span>MSRV 1.99.0</span>' +
-        '<span>built 2026-10-03</span>' +
-        '<span>source <a href="https://github.com/andamira/devela/commit/9ffbde957bd8c12b3f533f584b0ef904f61fab2b">' +
-        '<code>9ffbde95+dirty</code></a></span>';
+        '<span>built 2026-10-04</span>' +
+        '<span>source <a href="https://github.com/andamira/devela/commit/6bce525b3278f9eab890b429b217e48a1c67ddeb">' +
+        '<code>6bce525b+dirty</code></a></span>';
 
     main.prepend(banner);
 });
 </script>
 
-</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">devela/text/unicode/grapheme/scanner/machine/</div>state.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use crate</span>::{<a href="../properties.rs.html#24-55">GraphemePropCb</a>, <a href="../properties.rs.html#99-108">GraphemePropInCb</a>, <a href="../properties.rs.html#140-144">GraphemeProps</a>, <a href="../../../../../sys/mem/namespace.rs.html#25">Mem</a>, <a href="../../../../../code/util/synth/impl_trait.rs.html#47-114">impl_trait</a>};
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">devela/text/unicode/grapheme/scanner/machine/</div>state.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use crate</span>::{<a href="../properties.rs.html#23-54">GraphemePropCb</a>, <a href="../properties.rs.html#97-106">GraphemePropInCb</a>, <a href="../properties.rs.html#137-141">GraphemeProps</a>, <a href="../../../../../sys/mem/namespace.rs.html#25">Mem</a>, <a href="../../../../../code/util/synth/impl_trait.rs.html#47-114">impl_trait</a>};
 <a href=#2 id=2 data-nosnippet>2</a>
 <a href=#3 id=3 data-nosnippet>3</a><span class="doccomment">/// State for tracking grapheme cluster boundary detection progress.
 <a href=#4 id=4 data-nosnippet>4</a>///
@@ -273,12 +290,12 @@ document.addEventListener("DOMContentLoaded", function () {
 <a href=#59 id=59 data-nosnippet>59</a>    /// - Ensure `prev` from current call matches `next` from previous call.
 <a href=#60 id=60 data-nosnippet>60</a>    </span><span class="kw">pub const fn </span>transition(
 <a href=#61 id=61 data-nosnippet>61</a>        <span class="self">self</span>,
-<a href=#62 id=62 data-nosnippet>62</a>        prev: <a class="prelude-ty" href="../../../../../../../devela/all/enum.Option.html">Option</a>&lt;<a href="../properties.rs.html#140-144">GraphemeProps</a>&gt;,
-<a href=#63 id=63 data-nosnippet>63</a>        next: <a href="../properties.rs.html#140-144">GraphemeProps</a>,
+<a href=#62 id=62 data-nosnippet>62</a>        prev: <a class="prelude-ty" href="../../../../../../../devela/all/enum.Option.html">Option</a>&lt;<a href="../properties.rs.html#137-141">GraphemeProps</a>&gt;,
+<a href=#63 id=63 data-nosnippet>63</a>        next: <a href="../properties.rs.html#137-141">GraphemeProps</a>,
 <a href=#64 id=64 data-nosnippet>64</a>    ) -&gt; (<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>, <a href="#11-31">GraphemeMachineState</a>) {
 <a href=#65 id=65 data-nosnippet>65</a>        <span class="kw">use </span>GraphemePropCb::{
-<a href=#66 id=66 data-nosnippet>66</a>            <a href="../properties.rs.html#28">CR</a>, <a href="../properties.rs.html#32">Extend</a>, <a href="../properties.rs.html#34">ExtendedPictographic</a>, <a href="../properties.rs.html#36">L</a>, <a href="../properties.rs.html#38">LF</a>, <a href="../properties.rs.html#40">LV</a>, <a href="../properties.rs.html#42">LVT</a>, <a href="../properties.rs.html#44">Prepend</a>, <a href="../properties.rs.html#46">RegionalIndicator</a>,
-<a href=#67 id=67 data-nosnippet>67</a>            <a href="../properties.rs.html#48">SpacingMark</a>, <a href="../properties.rs.html#50">T</a>, <a href="../properties.rs.html#52">V</a>, <a href="../properties.rs.html#54">Zwj</a>,
+<a href=#66 id=66 data-nosnippet>66</a>            <a href="../properties.rs.html#27">CR</a>, <a href="../properties.rs.html#31">Extend</a>, <a href="../properties.rs.html#33">ExtendedPictographic</a>, <a href="../properties.rs.html#35">L</a>, <a href="../properties.rs.html#37">LF</a>, <a href="../properties.rs.html#39">LV</a>, <a href="../properties.rs.html#41">LVT</a>, <a href="../properties.rs.html#43">Prepend</a>, <a href="../properties.rs.html#45">RegionalIndicator</a>,
+<a href=#67 id=67 data-nosnippet>67</a>            <a href="../properties.rs.html#47">SpacingMark</a>, <a href="../properties.rs.html#49">T</a>, <a href="../properties.rs.html#51">V</a>, <a href="../properties.rs.html#53">Zwj</a>,
 <a href=#68 id=68 data-nosnippet>68</a>        };
 <a href=#69 id=69 data-nosnippet>69</a>
 <a href=#70 id=70 data-nosnippet>70</a>        <span class="kw">let </span>next_state = <a class="self" href="#61">self</a>.<a href="#141-176">next_state</a>(<a href="#63">next</a>);
@@ -305,7 +322,7 @@ document.addEventListener("DOMContentLoaded", function () {
 <a href=#91 id=91 data-nosnippet>91</a>            <span class="kw">return </span>(<span class="bool-val">false</span>, <a href="#70">next_state</a>);
 <a href=#92 id=92 data-nosnippet>92</a>        }
 <a href=#93 id=93 data-nosnippet>93</a>        <span class="comment">// GB4/5: Break around controls
-<a href=#94 id=94 data-nosnippet>94</a>        </span><span class="kw">if </span><a href="#72">prev</a>.<a href="../properties.rs.html#228-233">is_any_control</a>() || <a href="#63">next</a>.<a href="../properties.rs.html#228-233">is_any_control</a>() {
+<a href=#94 id=94 data-nosnippet>94</a>        </span><span class="kw">if </span><a href="#72">prev</a>.<a href="../properties.rs.html#225-230">is_any_control</a>() || <a href="#63">next</a>.<a href="../properties.rs.html#225-230">is_any_control</a>() {
 <a href=#95 id=95 data-nosnippet>95</a>            <span class="kw">return </span>(<span class="bool-val">true</span>, <a href="#70">next_state</a>);
 <a href=#96 id=96 data-nosnippet>96</a>        }
 <a href=#97 id=97 data-nosnippet>97</a>        <span class="comment">// GB6-8: Keep Hangul syllables together
@@ -352,8 +369,8 @@ document.addEventListener("DOMContentLoaded", function () {
 <a href=#138 id=138 data-nosnippet>138</a>    }
 <a href=#139 id=139 data-nosnippet>139</a>
 <a href=#140 id=140 data-nosnippet>140</a>    <span class="doccomment">/// Returns the next state after processing the given code point.
-<a href=#141 id=141 data-nosnippet>141</a>    </span><span class="kw">const fn </span>next_state(<span class="self">self</span>, next: <a href="../properties.rs.html#140-144">GraphemeProps</a>) -&gt; <span class="self">Self </span>{
-<a href=#142 id=142 data-nosnippet>142</a>        <span class="kw">use </span>{<a href="#11-31">GraphemeMachineState</a> <span class="kw">as </span>S, <a href="../properties.rs.html#24-55">GraphemePropCb</a> <span class="kw">as </span>P};
+<a href=#141 id=141 data-nosnippet>141</a>    </span><span class="kw">const fn </span>next_state(<span class="self">self</span>, next: <a href="../properties.rs.html#137-141">GraphemeProps</a>) -&gt; <span class="self">Self </span>{
+<a href=#142 id=142 data-nosnippet>142</a>        <span class="kw">use </span>{<a href="#11-31">GraphemeMachineState</a> <span class="kw">as </span>S, <a href="../properties.rs.html#23-54">GraphemePropCb</a> <span class="kw">as </span>P};
 <a href=#143 id=143 data-nosnippet>143</a>
 <a href=#144 id=144 data-nosnippet>144</a>        <span class="comment">// Start new sequences regardless of current state
 <a href=#145 id=145 data-nosnippet>145</a>        </span><span class="kw">if </span><a href="https://doc.rust-lang.org/nightly/core/macro.matches.html">matches!</a>(next.gcb_property(), P::ExtendedPictographic) {
@@ -362,28 +379,28 @@ document.addEventListener("DOMContentLoaded", function () {
 <a href=#148 id=148 data-nosnippet>148</a>        <span class="kw">if </span><a href="https://doc.rust-lang.org/nightly/core/macro.matches.html">matches!</a>(next.incb_property(), GraphemePropInCb::Consonant) {
 <a href=#149 id=149 data-nosnippet>149</a>            <span class="kw">return </span>S::<a href="#27">IndicConsonant</a>;
 <a href=#150 id=150 data-nosnippet>150</a>        }
-<a href=#151 id=151 data-nosnippet>151</a>        <span class="kw">let </span>gc_prop = <a href="#141">next</a>.<a href="../properties.rs.html#175-200">gcb_property</a>();
-<a href=#152 id=152 data-nosnippet>152</a>        <span class="kw">let </span>incb_prop = <a href="#141">next</a>.<a href="../properties.rs.html#206-220">incb_property</a>();
+<a href=#151 id=151 data-nosnippet>151</a>        <span class="kw">let </span>gc_prop = <a href="#141">next</a>.<a href="../properties.rs.html#172-197">gcb_property</a>();
+<a href=#152 id=152 data-nosnippet>152</a>        <span class="kw">let </span>incb_prop = <a href="#141">next</a>.<a href="../properties.rs.html#203-217">incb_property</a>();
 <a href=#153 id=153 data-nosnippet>153</a>
 <a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">match </span><a class="self" href="#141">self</a> {
 <a href=#155 id=155 data-nosnippet>155</a>            S::<a href="#15">Base</a> =&gt; <span class="kw">match </span><a href="#151">gc_prop</a> {
-<a href=#156 id=156 data-nosnippet>156</a>                P::<a href="../properties.rs.html#46">RegionalIndicator</a> =&gt; S::<a href="#18">AwaitRegionalPair</a>,
+<a href=#156 id=156 data-nosnippet>156</a>                P::<a href="../properties.rs.html#45">RegionalIndicator</a> =&gt; S::<a href="#18">AwaitRegionalPair</a>,
 <a href=#157 id=157 data-nosnippet>157</a>                <span class="kw">_ </span>=&gt; S::<a href="#15">Base</a>,
 <a href=#158 id=158 data-nosnippet>158</a>            },
 <a href=#159 id=159 data-nosnippet>159</a>            S::<a href="#18">AwaitRegionalPair</a> =&gt; S::<a href="#15">Base</a>,
 <a href=#160 id=160 data-nosnippet>160</a>            S::<a href="#21">BeforeZwj</a> =&gt; <span class="kw">match </span><a href="#151">gc_prop</a> {
-<a href=#161 id=161 data-nosnippet>161</a>                P::<a href="../properties.rs.html#54">Zwj</a> =&gt; S::<a href="#24">AfterZwj</a>,
-<a href=#162 id=162 data-nosnippet>162</a>                P::<a href="../properties.rs.html#32">Extend</a> =&gt; S::<a href="#21">BeforeZwj</a>,
+<a href=#161 id=161 data-nosnippet>161</a>                P::<a href="../properties.rs.html#53">Zwj</a> =&gt; S::<a href="#24">AfterZwj</a>,
+<a href=#162 id=162 data-nosnippet>162</a>                P::<a href="../properties.rs.html#31">Extend</a> =&gt; S::<a href="#21">BeforeZwj</a>,
 <a href=#163 id=163 data-nosnippet>163</a>                <span class="kw">_ </span>=&gt; S::<a href="#15">Base</a>,
 <a href=#164 id=164 data-nosnippet>164</a>            },
 <a href=#165 id=165 data-nosnippet>165</a>            S::<a href="#24">AfterZwj</a> =&gt; S::<a href="#15">Base</a>,
 <a href=#166 id=166 data-nosnippet>166</a>            S::<a href="#27">IndicConsonant</a> =&gt; <span class="kw">match </span><a href="#152">incb_prop</a> {
-<a href=#167 id=167 data-nosnippet>167</a>                GraphemePropInCb::<a href="../properties.rs.html#107">Linker</a> =&gt; S::<a href="#30">IndicLinker</a>,
-<a href=#168 id=168 data-nosnippet>168</a>                GraphemePropInCb::<a href="../properties.rs.html#105">Extend</a> =&gt; S::<a href="#27">IndicConsonant</a>,
+<a href=#167 id=167 data-nosnippet>167</a>                GraphemePropInCb::<a href="../properties.rs.html#105">Linker</a> =&gt; S::<a href="#30">IndicLinker</a>,
+<a href=#168 id=168 data-nosnippet>168</a>                GraphemePropInCb::<a href="../properties.rs.html#103">Extend</a> =&gt; S::<a href="#27">IndicConsonant</a>,
 <a href=#169 id=169 data-nosnippet>169</a>                <span class="kw">_ </span>=&gt; S::<a href="#15">Base</a>,
 <a href=#170 id=170 data-nosnippet>170</a>            },
 <a href=#171 id=171 data-nosnippet>171</a>            S::<a href="#30">IndicLinker</a> =&gt; <span class="kw">match </span><a href="#152">incb_prop</a> {
-<a href=#172 id=172 data-nosnippet>172</a>                GraphemePropInCb::<a href="../properties.rs.html#107">Linker</a> | GraphemePropInCb::<a href="../properties.rs.html#105">Extend</a> =&gt; S::<a href="#30">IndicLinker</a>,
+<a href=#172 id=172 data-nosnippet>172</a>                GraphemePropInCb::<a href="../properties.rs.html#105">Linker</a> | GraphemePropInCb::<a href="../properties.rs.html#103">Extend</a> =&gt; S::<a href="#30">IndicLinker</a>,
 <a href=#173 id=173 data-nosnippet>173</a>                <span class="kw">_ </span>=&gt; S::<a href="#15">Base</a>,
 <a href=#174 id=174 data-nosnippet>174</a>            },
 <a href=#175 id=175 data-nosnippet>175</a>        }
