@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"struct":["AvrTimer0","AvrTimer1","AvrTimer2"]};

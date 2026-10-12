@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["BdfError","DvbfError"],"struct":["Bdf","Dvbf","FontArt","FontBitmapPixel","FontBitmapPixelIter","FontBitmapView","FontBitmapWord","Fonts","GlyphBitmapView"]};

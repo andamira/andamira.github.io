@@ -1,1 +1,0 @@
-rd_("mdevela_bridge")

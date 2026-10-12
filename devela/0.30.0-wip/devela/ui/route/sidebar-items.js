@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"struct":["HitRegion","RouteActive","RouteCapture","RouteFocus","RouteHot"]};

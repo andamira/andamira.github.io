@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"macro":[["word",1]],"trait":["Word","WordTry"]};

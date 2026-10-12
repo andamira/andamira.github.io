@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["NotAvailable"],"struct":["AttemptLimitReached","FailedErrorConversion","InvalidValue","NotImplemented","NotSupported","Timeout"]};

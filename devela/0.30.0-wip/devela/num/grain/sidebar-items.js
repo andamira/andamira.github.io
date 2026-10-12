@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"macro":[["bound_int",1]],"mod":["niche","prim","wide"],"struct":["BoundI8Example"]};
