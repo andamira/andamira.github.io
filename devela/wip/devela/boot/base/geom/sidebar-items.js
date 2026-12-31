@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Boundary1d"]};

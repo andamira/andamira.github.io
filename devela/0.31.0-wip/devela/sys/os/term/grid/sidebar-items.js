@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["TermColorKind","TermColorMode","TermGridError","TermTile","TermelOccupancy"],"struct":["TermColor","TermColors","TermGrid","TermStyle","TermStyleExt","Termel","TermelMeta"],"trait":["TermelSpan","TermelText"]};

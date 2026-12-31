@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["devela_extend",[["impl <a class=\"trait\" href=\"devela_extend/_devela/trait.Debug.html\" title=\"trait devela_extend::_devela::Debug\">Debug</a> for <a class=\"enum\" href=\"devela_extend/all/enum.ImageCodecError.html\" title=\"enum devela_extend::all::ImageCodecError\">ImageCodecError</a>",0],["impl <a class=\"trait\" href=\"devela_extend/_devela/trait.Debug.html\" title=\"trait devela_extend::_devela::Debug\">Debug</a> for <a class=\"struct\" href=\"devela_extend/all/struct.ImageJpeg.html\" title=\"struct devela_extend::all::ImageJpeg\">ImageJpeg</a>",0],["impl <a class=\"trait\" href=\"devela_extend/_devela/trait.Debug.html\" title=\"trait devela_extend::_devela::Debug\">Debug</a> for <a class=\"struct\" href=\"devela_extend/all/struct.ImagePng.html\" title=\"struct devela_extend::all::ImagePng\">ImagePng</a>",0],["impl <a class=\"trait\" href=\"devela_extend/_devela/trait.Debug.html\" title=\"trait devela_extend::_devela::Debug\">Debug</a> for <a class=\"struct\" href=\"devela_extend/all/struct.TermCrossterm.html\" title=\"struct devela_extend::all::TermCrossterm\">TermCrossterm</a>",0],["impl <a class=\"trait\" href=\"devela_extend/_devela/trait.Debug.html\" title=\"trait devela_extend::_devela::Debug\">Debug</a> for <a class=\"struct\" href=\"devela_extend/all/struct.TermCrosstermRestore.html\" title=\"struct devela_extend::all::TermCrosstermRestore\">TermCrosstermRestore</a>",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1413]}

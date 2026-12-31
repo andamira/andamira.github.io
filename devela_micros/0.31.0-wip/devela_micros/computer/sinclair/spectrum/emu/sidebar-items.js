@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["SpectrumJoystick","SpectrumSnapshot","SpectrumSnapshotError"],"struct":["Spectrum48Border","Spectrum48BorderFrame","Spectrum48Bus","Spectrum48Host","Spectrum48Machine","Spectrum48Picture","SpectrumKeyboard","SpectrumSound","SpectrumTapError","SpectrumTape"]};

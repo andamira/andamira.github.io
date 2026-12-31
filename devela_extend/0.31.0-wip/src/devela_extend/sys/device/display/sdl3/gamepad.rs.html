@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/extend/src/sys/device/display/sdl3/gamepad.rs`."><title>gamepad.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../../../" data-static-root-path="../../../../../../static.files/" data-current-crate="devela_extend" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (528ecff3e 2026-12-30)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../../../src-files.js"></script><script defer src="../../../../../../static.files/main-78d45f05.js"></script><noscript><link rel="stylesheet" href="../../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../../static.files/favicon-044be391.svg"><script>
+  document.addEventListener("DOMContentLoaded", async function() {
+    // Ensure this script runs only once per page load
+    if (window.scriptLoaderInitialized) return;
+    window.scriptLoaderInitialized = true;
+
+    // console.log("Loaded: src/_doc/header.html:"); // DEBUG
+
+    /* settings */
+
+    const crateConfigs = {
+      "devela": {
+        katex: ["/all", "/all_", "/media/visual/color", "/num", "/phys"],
+        katexChem: ["/all/","/all_", "/phys/"]
+      },
+    };
+
+    // Find which crate this page belongs to
+    let currentCrate = null;
+    let relativePath = null;
+    for (const crateName of Object.keys(crateConfigs)) {
+      // Find the LAST occurrence of the crate name in the path
+      const lastCrateIndex = window.location.pathname.lastIndexOf(`/${crateName}/`);
+      if (lastCrateIndex !== -1) {
+        currentCrate = crateName;
+        // Extract everything after the last occurence of the crate name
+        relativePath = window.location.pathname.slice(lastCrateIndex + crateName.length + 1);
+        break;
+      }
+    }
+    if (!currentCrate) return; // Not a known crate
+    const config = crateConfigs[currentCrate];
+
+    /* load resources */
+
+    try {
+      if (config.katex && config.katex.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatex().catch(handleMathError);
+      // } else {
+      //   console.log("Not loading KaTeX for:", relativePath); // DEBUG
+      }
+      if (config.katexChem && config.katexChem.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatexChem().catch(handleMathError);
+      }
+    } catch (error) {
+      handleMathError(error);
+    }
+
+    /* resource loading functions */
+
+    // INFO: https://katex.org/docs/browser.html#starter-template
+    // INFO: https://github.com/KaTeX/KaTeX/tree/main/contrib/copy-tex
+    async function loadKatex() {
+      console.log("Loading KaTeX for:", relativePath);
+
+      // Load CSS, and scripts sequentially
+      const katexCSS = document.createElement("link");
+      katexCSS.rel = "stylesheet";
+      katexCSS.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"; // ↓ !=
+      katexCSS.integrity = "sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG";
+      katexCSS.crossOrigin = "anonymous";
+      document.head.appendChild(katexCSS);
+
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js",
+        integrity: "sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" // !=
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js",
+        integrity: "sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" // ==
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/copy-tex.min.js",
+        integrity: "sha384-Pe2JWbaShhSRT0SESJ9XLPeAsi4yrNi7r/CiH0Coq7giBjK5a6Ae7XcybE8rNlQP" // ==
+      });
+
+      // Initialize KaTeX
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "$$", right: "$$", display: true},
+          {left: "$", right: "$", display: false},
+          {left: "\\(", right: "\\)", display: false},
+          {left: "\\[", right: "\\]", display: true}
+        ],
+        trust: (context) => context.command === "\\href"
+      });
+      // Add custom styles: https://katex.org/docs/issues.html#css-customization
+      const katexStyle = document.createElement("style");
+      katexStyle.textContent = `
+        .katex-display { overflow: hidden; }
+        .docblock p { overflow-y: hidden; }
+      `;
+      document.head.appendChild(katexStyle);
+    }
+
+    // INFO: https://github.com/KaTeX/KaTeX/blob/main/contrib/mhchem/README.md
+    async function loadKatexChem() {
+      console.log("Loading KaTeX MhChem plugin for:", relativePath);
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/mhchem.min.js",
+        integrity: "sha384-fB8BH//9nBzROkMUsu/Dr35jWHIbnKesUo9rW0hfEgw8mZGnkAyBAjKX9F98OVuo" // ==
+      });
+    }
+
+    /* helper functions */
+
+    function loadScript(config) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = config.src;
+        if (config.integrity) {
+          script.integrity = config.integrity;
+          script.crossOrigin = "anonymous";
+        }
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Failed to load script: ${config.src}`));
+        document.head.appendChild(script);
+      });
+    }
+    function handleMathError(error) {
+      console.error("Math rendering error:", error);
+    }
+  });
+</script>
+
+<style>
+/* hidden doctest helpers */
+.docblock .devela-hide-next,
+.docblock .devela-hide-next + * { display: none !important; }
+.docblock .example-wrap:has(> pre.rust-example-rendered > code:empty) { display: none; }
+
+/* doc metadata */
+.docblock > p:has(> sup._doc_meta) {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.4rem 0.3rem 0 0.3rem;
+  background-color: var(--code-block-background-color);
+  background-color: color-mix(in srgb,
+    var(--code-block-background-color) 50%, var(--main-background-color));
+}
+/* A metadata row with another metadata row later is not the last row. */
+.docblock > p:has(> sup._doc_meta):has(~ p > sup._doc_meta) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+/* A metadata row with another metadata row before it is not the first row. */
+.docblock > p:has(> sup._doc_meta) ~ p:has(> sup._doc_meta) {
+  padding-top: 0;
+}
+</style>
+
+<style>
+.suite-wip-banner { box-sizing:border-box; display:flex; flex-wrap:wrap;
+  justify-content:center; align-items:baseline; gap:.2rem .55rem;
+  width:100%; margin:0 0 1rem; padding:.3rem .65rem;
+  border:1px solid var(--border-color); border-radius:4px;
+  background:var(--main-background-color); color:var(--main-color);
+  font-size:.75rem; line-height:1.4; }
+.suite-wip-banner > * { white-space:nowrap; }
+.suite-wip-banner > * + *::before { content:"·"; margin-right:.55rem; opacity:.45; }
+.suite-wip-banner a { color:inherit; text-decoration:none; }
+.suite-wip-banner a:hover { text-decoration:underline; }
+.suite-wip-banner .wip { font-weight:700; letter-spacing:.08em; }
+.suite-wip-banner code { font-size:inherit; }
+@media(max-width:700px){ .suite-wip-banner { justify-content:flex-start; font-size:.72rem; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const main = document.querySelector("main");
+    if (!main || main.querySelector(".suite-wip-banner")) return;
+    const banner = document.createElement("aside");
+    banner.className = "suite-wip-banner";
+    banner.setAttribute("aria-label", "WIP documentation build");
+    banner.innerHTML =
+        '<a class="wip" href="/">WIP</a>' +
+        '<a href="https://andamira.github.io/devela_extend/wip/devela_extend/">devela_extend 0.31.0-wip</a>' +
+        '<span>MSRV 1.100.0</span>' +
+        '<span>built 2026-12-31</span>' +
+        '<span>source <a href="https://github.com/andamira/devela/commit/68d4df8cefa30ef647cafa543d854f341e539a7e">' +
+        '<code>68d4df8c+dirty</code></a></span>';
+    main.prepend(banner);
+});
+</script>
+
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">devela_extend/sys/device/display/sdl3/</div>gamepad.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! SDL owns the event queue. Hold an open handle for each mapped instance.
+<a href=#2 id=2 data-nosnippet>2</a></span><span class="kw">use </span>::sdl3::{
+<a href=#3 id=3 data-nosnippet>3</a>    GamepadSubsystem,
+<a href=#4 id=4 data-nosnippet>4</a>    event::Event <span class="kw">as </span>E,
+<a href=#5 id=5 data-nosnippet>5</a>    gamepad::{Axis <span class="kw">as </span>A, Button <span class="kw">as </span>B, Gamepad},
+<a href=#6 id=6 data-nosnippet>6</a>};
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>devela::{<a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html">BTreeMap</a>, <a href="../../../../../../devela_extend/_devela/struct.IoError.html">IoError</a>, <a href="../../../../../../devela_extend/_devela/type.IoResult.html">IoResult</a>};
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>devela::{<a href="../../../../../../devela_extend/_devela/struct.DeviceId.html">DeviceId</a>, <a href="../../../../../../devela_extend/_devela/struct.Event.html">Event</a>, <a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">EventGamepad</a> <span class="kw">as </span>G, <a href="../../../../../../devela_extend/_devela/enum.GamepadAxis.html">GamepadAxis</a> <span class="kw">as </span>Axis, <a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">GamepadButton</a> <span class="kw">as </span>Button};
+<a href=#9 id=9 data-nosnippet>9</a>
+<a href=#10 id=10 data-nosnippet>10</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">struct </span>Pads {
+<a href=#11 id=11 data-nosnippet>11</a>    active: <a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html">BTreeMap</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, Gamepad&gt;,
+<a href=#12 id=12 data-nosnippet>12</a>    subsystem: GamepadSubsystem,
+<a href=#13 id=13 data-nosnippet>13</a>}
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a><span class="kw">impl </span><a href="#10-13">Pads</a> {
+<a href=#16 id=16 data-nosnippet>16</a>    <span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>open() -&gt; <a href="../../../../../../devela_extend/_devela/type.IoResult.html">IoResult</a>&lt;<span class="self">Self</span>&gt; {
+<a href=#17 id=17 data-nosnippet>17</a>        <span class="comment">// SDL queues GamepadAdded for existing controllers at initialization.
+<a href=#18 id=18 data-nosnippet>18</a>        </span><span class="kw">let </span>subsystem = ::sdl3::init().and_then(|s| s.gamepad()).map_err(IoError::other)<span class="question-mark">?</span>;
+<a href=#19 id=19 data-nosnippet>19</a>        <a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Ok</a>(<span class="self">Self </span>{ active: <a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html">BTreeMap</a>::<a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html#method.new">new</a>(), <a href="#18">subsystem</a> })
+<a href=#20 id=20 data-nosnippet>20</a>    }
+<a href=#21 id=21 data-nosnippet>21</a>
+<a href=#22 id=22 data-nosnippet>22</a>    <span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>translate(<span class="kw-2">&amp;mut </span><span class="self">self</span>, raw: E) -&gt; <a href="../../../../../../devela_extend/_devela/type.IoResult.html">IoResult</a>&lt;<a class="prelude-ty" href="../../../../../../devela_extend/_devela/enum.Option.html">Option</a>&lt;<a href="../../../../../../devela_extend/_devela/struct.Event.html">Event</a>&gt;&gt; {
+<a href=#23 id=23 data-nosnippet>23</a>        <span class="kw">let </span>(id, event) = <span class="kw">match </span><a href="#22">raw</a> {
+<a href=#24 id=24 data-nosnippet>24</a>            E::GamepadAdded { which, .. } <span class="kw">if </span>!<a class="self" href="#22">self</a>.active.<a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html#method.contains_key">contains_key</a>(<span class="kw-2">&amp;</span><a href="#24">which</a>.raw()) =&gt; {
+<a href=#25 id=25 data-nosnippet>25</a>                <span class="kw">match </span><a class="self" href="#22">self</a>.subsystem.open(<a href="#24">which</a>) {
+<a href=#26 id=26 data-nosnippet>26</a>                    <a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Ok</a>(pad) =&gt; {
+<a href=#27 id=27 data-nosnippet>27</a>                        <a class="self" href="#22">self</a>.active.<a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html#method.insert">insert</a>(<a href="#24">which</a>.raw(), <a href="#26">pad</a>);
+<a href=#28 id=28 data-nosnippet>28</a>                    }
+<a href=#29 id=29 data-nosnippet>29</a>                    <a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Err</a>(<span class="kw">_</span>) <span class="kw">if </span>!<a class="self" href="#22">self</a>.subsystem.is_gamepad(<a href="#24">which</a>) =&gt; <span class="kw">return </span><a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Ok</a>(<a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Option.html">None</a>),
+<a href=#30 id=30 data-nosnippet>30</a>                    <a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Err</a>(e) =&gt; <span class="kw">return </span><a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Err</a>(<a href="../../../../../../devela_extend/_devela/struct.IoError.html">IoError</a>::<a href="../../../../../../devela_extend/_devela/struct.IoError.html#method.other">other</a>(<a href="#30">e</a>)),
+<a href=#31 id=31 data-nosnippet>31</a>                }
+<a href=#32 id=32 data-nosnippet>32</a>                (<a href="#24">which</a>, G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Connected</a>)
+<a href=#33 id=33 data-nosnippet>33</a>            }
+<a href=#34 id=34 data-nosnippet>34</a>            E::GamepadRemoved { which, .. } <span class="kw">if </span><a class="self" href="#22">self</a>.active.<a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html#method.remove">remove</a>(<span class="kw-2">&amp;</span><a href="#34">which</a>.raw()).<a href="../../../../../../devela_extend/_devela/enum.Option.html#method.is_some">is_some</a>() =&gt; {
+<a href=#35 id=35 data-nosnippet>35</a>                (<a href="#34">which</a>, G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Disconnected</a>)
+<a href=#36 id=36 data-nosnippet>36</a>            }
+<a href=#37 id=37 data-nosnippet>37</a>            E::GamepadRemapped { which, .. } <span class="kw">if </span><a class="self" href="#22">self</a>.active.<a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html#method.contains_key">contains_key</a>(<span class="kw-2">&amp;</span><a href="#37">which</a>.raw()) =&gt; {
+<a href=#38 id=38 data-nosnippet>38</a>                (<a href="#37">which</a>, G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Remapped</a>)
+<a href=#39 id=39 data-nosnippet>39</a>            }
+<a href=#40 id=40 data-nosnippet>40</a>            E::GamepadAxisMotion { which, axis, value, .. }
+<a href=#41 id=41 data-nosnippet>41</a>                <span class="kw">if </span><a class="self" href="#22">self</a>.active.<a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html#method.contains_key">contains_key</a>(<span class="kw-2">&amp;</span><a href="#40">which</a>.raw()) =&gt;
+<a href=#42 id=42 data-nosnippet>42</a>            {
+<a href=#43 id=43 data-nosnippet>43</a>                (<a href="#40">which</a>, <span class="self">Self</span>::<a href="#64-77">axis</a>(<a href="#40">axis</a>, <a href="#40">value</a>))
+<a href=#44 id=44 data-nosnippet>44</a>            }
+<a href=#45 id=45 data-nosnippet>45</a>            E::GamepadButtonDown { which, button, .. }
+<a href=#46 id=46 data-nosnippet>46</a>            | E::GamepadButtonUp { which, button, .. }
+<a href=#47 id=47 data-nosnippet>47</a>                <span class="kw">if </span><a class="self" href="#22">self</a>.active.<a href="../../../../../../devela_extend/_devela/struct.BTreeMap.html#method.contains_key">contains_key</a>(<span class="kw-2">&amp;</span><a href="#45">which</a>.raw()) =&gt;
+<a href=#48 id=48 data-nosnippet>48</a>            {
+<a href=#49 id=49 data-nosnippet>49</a>                <span class="kw">let </span><a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Option.html">Some</a>(b) = <span class="self">Self</span>::<a href="#79-98">button</a>(<a href="#45">button</a>) <span class="kw">else </span>{ <span class="kw">return </span><a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Ok</a>(<a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Option.html">None</a>) };
+<a href=#50 id=50 data-nosnippet>50</a>                (
+<a href=#51 id=51 data-nosnippet>51</a>                    <a href="#45">which</a>,
+<a href=#52 id=52 data-nosnippet>52</a>                    <span class="kw">if </span><a href="https://doc.rust-lang.org/nightly/core/macro.matches.html">matches!</a>(raw, E::GamepadButtonDown { .. }) {
+<a href=#53 id=53 data-nosnippet>53</a>                        G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Pressed</a>(<a href="#49">b</a>)
+<a href=#54 id=54 data-nosnippet>54</a>                    } <span class="kw">else </span>{
+<a href=#55 id=55 data-nosnippet>55</a>                        G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Released</a>(<a href="#49">b</a>)
+<a href=#56 id=56 data-nosnippet>56</a>                    },
+<a href=#57 id=57 data-nosnippet>57</a>                )
+<a href=#58 id=58 data-nosnippet>58</a>            }
+<a href=#59 id=59 data-nosnippet>59</a>            <span class="kw">_ </span>=&gt; <span class="kw">return </span><a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Ok</a>(<a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Option.html">None</a>),
+<a href=#60 id=60 data-nosnippet>60</a>        };
+<a href=#61 id=61 data-nosnippet>61</a>        <a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Result.html">Ok</a>(<a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Option.html">Some</a>(<a href="#23">event</a>.<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html#method.into_event">into_event</a>(<a href="../../../../../../devela_extend/_devela/struct.DeviceId.html">DeviceId</a>(<a href="#23">id</a>.raw()), <a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Option.html">None</a>)))
+<a href=#62 id=62 data-nosnippet>62</a>    }
+<a href=#63 id=63 data-nosnippet>63</a>
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="kw">fn </span>axis(axis: A, value: <a href="https://doc.rust-lang.org/nightly/std/primitive.i16.html">i16</a>) -&gt; <a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">G</a> {
+<a href=#65 id=65 data-nosnippet>65</a>        <span class="kw">match </span><a href="#64">axis</a> {
+<a href=#66 id=66 data-nosnippet>66</a>            A::LeftX =&gt; G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Axis</a>(Axis::<a href="../../../../../../devela_extend/_devela/enum.GamepadAxis.html">LeftX</a>, <a href="#64">value</a>),
+<a href=#67 id=67 data-nosnippet>67</a>            A::LeftY =&gt; G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Axis</a>(Axis::<a href="../../../../../../devela_extend/_devela/enum.GamepadAxis.html">LeftY</a>, <a href="#64">value</a>),
+<a href=#68 id=68 data-nosnippet>68</a>            A::RightX =&gt; G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Axis</a>(Axis::<a href="../../../../../../devela_extend/_devela/enum.GamepadAxis.html">RightX</a>, <a href="#64">value</a>),
+<a href=#69 id=69 data-nosnippet>69</a>            A::RightY =&gt; G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Axis</a>(Axis::<a href="../../../../../../devela_extend/_devela/enum.GamepadAxis.html">RightY</a>, <a href="#64">value</a>),
+<a href=#70 id=70 data-nosnippet>70</a>            A::TriggerLeft | A::TriggerRight =&gt; {
+<a href=#71 id=71 data-nosnippet>71</a>                <span class="kw">let </span>b =
+<a href=#72 id=72 data-nosnippet>72</a>                    <span class="kw">if </span><a href="#64">axis</a> == A::TriggerLeft { Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">LeftTrigger</a> } <span class="kw">else </span>{ Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">RightTrigger</a> };
+<a href=#73 id=73 data-nosnippet>73</a>                <span class="kw">let </span>v = <a href="#64">value</a>.<a href="../../../../../../devela_extend/_devela/trait.Ord.html">max</a>(<span class="number">0</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">u16</a>;
+<a href=#74 id=74 data-nosnippet>74</a>                G::<a href="../../../../../../devela_extend/_devela/enum.EventGamepad.html">Pressure</a>(<a href="#71">b</a>, (<a href="#73">v</a> &lt;&lt; <span class="number">1</span>) | (<a href="#73">v</a> &gt;&gt; <span class="number">14</span>))
+<a href=#75 id=75 data-nosnippet>75</a>            }
+<a href=#76 id=76 data-nosnippet>76</a>        }
+<a href=#77 id=77 data-nosnippet>77</a>    }
+<a href=#78 id=78 data-nosnippet>78</a>
+<a href=#79 id=79 data-nosnippet>79</a>    <span class="kw">fn </span>button(b: B) -&gt; <a class="prelude-ty" href="../../../../../../devela_extend/_devela/enum.Option.html">Option</a>&lt;<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">Button</a>&gt; {
+<a href=#80 id=80 data-nosnippet>80</a>        <a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Option.html">Some</a>(<span class="kw">match </span><a href="#79">b</a> {
+<a href=#81 id=81 data-nosnippet>81</a>            B::South =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">South</a>,
+<a href=#82 id=82 data-nosnippet>82</a>            B::North =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">North</a>,
+<a href=#83 id=83 data-nosnippet>83</a>            B::East =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">East</a>,
+<a href=#84 id=84 data-nosnippet>84</a>            B::West =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">West</a>,
+<a href=#85 id=85 data-nosnippet>85</a>            B::LeftShoulder =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">LeftShoulder</a>,
+<a href=#86 id=86 data-nosnippet>86</a>            B::RightShoulder =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">RightShoulder</a>,
+<a href=#87 id=87 data-nosnippet>87</a>            B::LeftStick =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">LeftStick</a>,
+<a href=#88 id=88 data-nosnippet>88</a>            B::RightStick =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">RightStick</a>,
+<a href=#89 id=89 data-nosnippet>89</a>            B::Back =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">Back</a>,
+<a href=#90 id=90 data-nosnippet>90</a>            B::Start =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">Start</a>,
+<a href=#91 id=91 data-nosnippet>91</a>            B::Guide =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">Guide</a>,
+<a href=#92 id=92 data-nosnippet>92</a>            B::DPadLeft =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">DPadLeft</a>,
+<a href=#93 id=93 data-nosnippet>93</a>            B::DPadRight =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">DPadRight</a>,
+<a href=#94 id=94 data-nosnippet>94</a>            B::DPadUp =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">DPadUp</a>,
+<a href=#95 id=95 data-nosnippet>95</a>            B::DPadDown =&gt; Button::<a href="../../../../../../devela_extend/_devela/enum.GamepadButton.html">DPadDown</a>,
+<a href=#96 id=96 data-nosnippet>96</a>            <span class="kw">_ </span>=&gt; <span class="kw">return </span><a class="prelude-val" href="../../../../../../devela_extend/_devela/enum.Option.html">None</a>,
+<a href=#97 id=97 data-nosnippet>97</a>        })
+<a href=#98 id=98 data-nosnippet>98</a>    }
+<a href=#99 id=99 data-nosnippet>99</a>}
+<a href=#100 id=100 data-nosnippet>100</a>
+<a href=#101 id=101 data-nosnippet>101</a><span class="attr">#[test]
+<a href=#102 id=102 data-nosnippet>102</a></span><span class="kw">fn </span>sdl3_controls() {
+<a href=#103 id=103 data-nosnippet>103</a>    <span class="macro">assert_eq!</span>(Pads::axis(A::LeftY, i16::MIN), G::Axis(Axis::LeftY, i16::MIN));
+<a href=#104 id=104 data-nosnippet>104</a>    <span class="macro">assert_eq!</span>(Pads::axis(A::TriggerRight, i16::MAX), G::Pressure(Button::RightTrigger, u16::MAX));
+<a href=#105 id=105 data-nosnippet>105</a>    <span class="macro">assert_eq!</span>(Pads::axis(A::TriggerLeft, -<span class="number">1</span>), G::Pressure(Button::LeftTrigger, <span class="number">0</span>));
+<a href=#106 id=106 data-nosnippet>106</a>    <span class="macro">assert_eq!</span>(Pads::button(B::LeftShoulder), <span class="prelude-val">Some</span>(Button::LeftShoulder));
+<a href=#107 id=107 data-nosnippet>107</a>}
+</code></pre></div></section></main></body></html>

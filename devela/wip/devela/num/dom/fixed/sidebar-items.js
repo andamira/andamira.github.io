@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["fixed",1]],"struct":["FixedExample"]};

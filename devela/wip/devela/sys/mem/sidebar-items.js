@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["offset_of",1]],"mod":["alloc","bound","cell","layout","size","view"],"struct":["Box","Current","CurrentGuard","Discriminant","DropGuard","ManuallyDrop","Mem","Ptr","Rc","RcWeak","Slice"],"trait":["MemExt","Storage"],"union":["MaybeUninit"]};

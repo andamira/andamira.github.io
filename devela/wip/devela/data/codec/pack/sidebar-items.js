@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["CompressionMode","DeflateError","GzipError","RiffError","ZlibError"],"struct":["BytePair","ByteRuns","Deflate","Gzip","Riff","RiffChunk","RiffChunkIter","Zlib"]};

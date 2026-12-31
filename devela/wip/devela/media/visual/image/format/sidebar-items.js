@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["GifDisposal","GifError","PngError","QoiError"],"struct":["Gif","GifFrame","GifFrames","GifWriter","Png","Pnm","Qoi"]};

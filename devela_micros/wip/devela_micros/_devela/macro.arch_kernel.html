@@ -1,0 +1,538 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Defines a function that runs only when the CPU has the features it names."><title>arch_kernel in devela_micros::_devela - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="devela_micros" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (528ecff3e 2026-12-30)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../static.files/main-78d45f05.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"><script>
+  document.addEventListener("DOMContentLoaded", async function() {
+    // Ensure this script runs only once per page load
+    if (window.scriptLoaderInitialized) return;
+    window.scriptLoaderInitialized = true;
+
+    // console.log("Loaded: src/_doc/header.html:"); // DEBUG
+
+    /* settings */
+
+    const crateConfigs = {
+      "devela": {
+        katex: ["/all", "/all_", "/media/visual/color", "/num", "/phys"],
+        katexChem: ["/all/","/all_", "/phys/"]
+      },
+    };
+
+    // Find which crate this page belongs to
+    let currentCrate = null;
+    let relativePath = null;
+    for (const crateName of Object.keys(crateConfigs)) {
+      // Find the LAST occurrence of the crate name in the path
+      const lastCrateIndex = window.location.pathname.lastIndexOf(`/${crateName}/`);
+      if (lastCrateIndex !== -1) {
+        currentCrate = crateName;
+        // Extract everything after the last occurence of the crate name
+        relativePath = window.location.pathname.slice(lastCrateIndex + crateName.length + 1);
+        break;
+      }
+    }
+    if (!currentCrate) return; // Not a known crate
+    const config = crateConfigs[currentCrate];
+
+    /* load resources */
+
+    try {
+      if (config.katex && config.katex.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatex().catch(handleMathError);
+      // } else {
+      //   console.log("Not loading KaTeX for:", relativePath); // DEBUG
+      }
+      if (config.katexChem && config.katexChem.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatexChem().catch(handleMathError);
+      }
+    } catch (error) {
+      handleMathError(error);
+    }
+
+    /* resource loading functions */
+
+    // INFO: https://katex.org/docs/browser.html#starter-template
+    // INFO: https://github.com/KaTeX/KaTeX/tree/main/contrib/copy-tex
+    async function loadKatex() {
+      console.log("Loading KaTeX for:", relativePath);
+
+      // Load CSS, and scripts sequentially
+      const katexCSS = document.createElement("link");
+      katexCSS.rel = "stylesheet";
+      katexCSS.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"; // ↓ !=
+      katexCSS.integrity = "sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG";
+      katexCSS.crossOrigin = "anonymous";
+      document.head.appendChild(katexCSS);
+
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js",
+        integrity: "sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" // !=
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js",
+        integrity: "sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" // ==
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/copy-tex.min.js",
+        integrity: "sha384-Pe2JWbaShhSRT0SESJ9XLPeAsi4yrNi7r/CiH0Coq7giBjK5a6Ae7XcybE8rNlQP" // ==
+      });
+
+      // Initialize KaTeX
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "$$", right: "$$", display: true},
+          {left: "$", right: "$", display: false},
+          {left: "\\(", right: "\\)", display: false},
+          {left: "\\[", right: "\\]", display: true}
+        ],
+        trust: (context) => context.command === "\\href"
+      });
+      // Add custom styles: https://katex.org/docs/issues.html#css-customization
+      const katexStyle = document.createElement("style");
+      katexStyle.textContent = `
+        .katex-display { overflow: hidden; }
+        .docblock p { overflow-y: hidden; }
+      `;
+      document.head.appendChild(katexStyle);
+    }
+
+    // INFO: https://github.com/KaTeX/KaTeX/blob/main/contrib/mhchem/README.md
+    async function loadKatexChem() {
+      console.log("Loading KaTeX MhChem plugin for:", relativePath);
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/mhchem.min.js",
+        integrity: "sha384-fB8BH//9nBzROkMUsu/Dr35jWHIbnKesUo9rW0hfEgw8mZGnkAyBAjKX9F98OVuo" // ==
+      });
+    }
+
+    /* helper functions */
+
+    function loadScript(config) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = config.src;
+        if (config.integrity) {
+          script.integrity = config.integrity;
+          script.crossOrigin = "anonymous";
+        }
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Failed to load script: ${config.src}`));
+        document.head.appendChild(script);
+      });
+    }
+    function handleMathError(error) {
+      console.error("Math rendering error:", error);
+    }
+  });
+</script>
+
+<style>
+/* hidden doctest helpers */
+.docblock .devela-hide-next,
+.docblock .devela-hide-next + * { display: none !important; }
+.docblock .example-wrap:has(> pre.rust-example-rendered > code:empty) { display: none; }
+
+/* doc metadata */
+.docblock > p:has(> sup._doc_meta) {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.4rem 0.3rem 0 0.3rem;
+  background-color: var(--code-block-background-color);
+  background-color: color-mix(in srgb,
+    var(--code-block-background-color) 50%, var(--main-background-color));
+}
+/* A metadata row with another metadata row later is not the last row. */
+.docblock > p:has(> sup._doc_meta):has(~ p > sup._doc_meta) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+/* A metadata row with another metadata row before it is not the first row. */
+.docblock > p:has(> sup._doc_meta) ~ p:has(> sup._doc_meta) {
+  padding-top: 0;
+}
+</style>
+
+<style>
+.suite-wip-banner { box-sizing:border-box; display:flex; flex-wrap:wrap;
+  justify-content:center; align-items:baseline; gap:.2rem .55rem;
+  width:100%; margin:0 0 1rem; padding:.3rem .65rem;
+  border:1px solid var(--border-color); border-radius:4px;
+  background:var(--main-background-color); color:var(--main-color);
+  font-size:.75rem; line-height:1.4; }
+.suite-wip-banner > * { white-space:nowrap; }
+.suite-wip-banner > * + *::before { content:"·"; margin-right:.55rem; opacity:.45; }
+.suite-wip-banner a { color:inherit; text-decoration:none; }
+.suite-wip-banner a:hover { text-decoration:underline; }
+.suite-wip-banner .wip { font-weight:700; letter-spacing:.08em; }
+.suite-wip-banner code { font-size:inherit; }
+@media(max-width:700px){ .suite-wip-banner { justify-content:flex-start; font-size:.72rem; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const main = document.querySelector("main");
+    if (!main || main.querySelector(".suite-wip-banner")) return;
+    const banner = document.createElement("aside");
+    banner.className = "suite-wip-banner";
+    banner.setAttribute("aria-label", "WIP documentation build");
+    banner.innerHTML =
+        '<a class="wip" href="/">WIP</a>' +
+        '<a href="https://andamira.github.io/devela_micros/wip/devela_micros/">devela_micros 0.31.0-wip</a>' +
+        '<span>MSRV 1.100.0</span>' +
+        '<span>built 2026-12-31</span>' +
+        '<span>source <a href="https://github.com/andamira/devela/commit/68d4df8cefa30ef647cafa543d854f341e539a7e">' +
+        '<code>68d4df8c+dirty</code></a></span>';
+    main.prepend(banner);
+});
+</script>
+
+</head><body class="rustdoc macro"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">arch_kernel</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../devela_micros/index.html">devela_<wbr>micros</a><span class="version">0.31.0-wip</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">arch_<wbr>kernel</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li><li><a href="#x86-cheat-sheet" title="x86 cheat sheet">x86 cheat sheet</a><ul><li><a href="#sse-f32-in-__m128" title="`sse`: `f32` in `__m128`"><code>sse</code>: <code>f32</code> in <code>__m128</code></a></li><li><a href="#sse2-integers-in-__m128i-f64-in-__m128d" title="`sse2`: integers in `__m128i`, `f64` in `__m128d`"><code>sse2</code>: integers in <code>__m128i</code>, <code>f64</code> in <code>__m128d</code></a></li><li><a href="#sse3-sideways-f32-and-f64" title="`sse3`: sideways `f32` and `f64`"><code>sse3</code>: sideways <code>f32</code> and <code>f64</code></a></li><li><a href="#ssse3-more-for-__m128i" title="`ssse3`: more for `__m128i`"><code>ssse3</code>: more for <code>__m128i</code></a></li><li><a href="#sse41-blends-rounding-widening" title="`sse4.1`: blends, rounding, widening"><code>sse4.1</code>: blends, rounding, widening</a></li><li><a href="#sse42-strings-and-crc-32c" title="`sse4.2`: strings and CRC-32C"><code>sse4.2</code>: strings and CRC-32C</a></li><li><a href="#avx-f32-in-__m256-f64-in-__m256d" title="`avx`: `f32` in `__m256`, `f64` in `__m256d`"><code>avx</code>: <code>f32</code> in <code>__m256</code>, <code>f64</code> in <code>__m256d</code></a></li><li><a href="#avx2-integers-in-__m256i" title="`avx2`: integers in `__m256i`"><code>avx2</code>: integers in <code>__m256i</code></a></li><li><a href="#fma-multiply-and-add-in-one-step" title="`fma`: multiply and add in one step"><code>fma</code>: multiply and add in one step</a></li><li><a href="#bits-and-integers" title="bits and integers">bits and integers</a></li><li><a href="#cryptography-and-randomness" title="cryptography and randomness">cryptography and randomness</a></li></ul></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In devela_<wbr>micros::<wbr>_<wbr>devela</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">devela_micros</a>::<wbr><a href="index.html">_devela</a></div><h1>Macro <span class="macro">arch_<wbr>kernel</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"></span></div><pre class="rust item-decl"><code>macro_rules! arch_kernel {
+    (
+        $(#[doc = $doc:literal])*
+        #[x86 $features:tt]
+        $($rest:tt)*
+    ) =&gt; { ... };
+    (
+        $(#[doc = $doc:literal])*
+        #[aarch64 $features:tt]
+        $($rest:tt)*
+    ) =&gt; { ... };
+}</code></pre><span class="item-info"><div class="stab portability">Available on <strong>crate features <code>unsafe_hint</code></strong> only.</div></span><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Defines a function that runs only when the CPU has the features it names.</p>
+<p>The function returns <code>Some</code> with the result of its body, or <code>None</code>,
+without running it, when a feature is missing or on another architecture.
+On x86 that includes targets built without SSE2, such as soft-float ones.</p>
+<p>Adding <code>else { .. }</code> after the body gives it a fallback to run in those cases,
+and then the function returns the value itself, with no <code>Option</code>.
+The fallback is ordinary code, without the features or the intrinsics.</p>
+<p>Name the features once, with <code>#[x86(..)]</code> (also for x86-64) or <code>#[aarch64(..)]</code>.
+The CPU is checked at runtime with the <code>std</code> feature of <code>devela</code>,
+and at compile time otherwise.</p>
+<p>The body can use the items of the matching <code>core::arch</code> module,
+and on x86 <a href="fn.arch_load_128.html" title="fn devela_micros::_devela::arch_load_128"><code>arch_load_128</code></a> and its siblings,
+without imports or <code>unsafe</code>. Using an instruction
+outside the named features is a compile error.
+The <a href="#x86-cheat-sheet">cheat sheet</a> lists what there is to call on x86.</p>
+<p>Any further functions are private helpers of the first, with the same features.
+Only lifetime parameters are supported, and the first function must return a value.</p>
+<p>Requires the <code>unsafe_hint</code> feature.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>devela::arch_kernel;
+
+<span class="macro">arch_kernel!</span> {
+    <span class="attr">#[x86(<span class="string">"sse2"</span>)]
+    </span><span class="kw">fn </span>sum_bytes(bytes: <span class="kw-2">&amp;</span>[u8; <span class="number">16</span>]) -&gt; u64 {
+        <span class="kw">let </span>sums = _mm_sad_epu8(arch_load_128(bytes), _mm_setzero_si128());
+        low(sums) + low(_mm_srli_si128(sums, <span class="number">8</span>))
+    }
+    <span class="kw">fn </span>low(sums: __m128i) -&gt; u64 {
+        _mm_cvtsi128_si32(sums) <span class="kw">as </span>u64
+    }
+}
+<span class="kw">if let </span><span class="prelude-val">Some</span>(sum) = sum_bytes(<span class="kw-2">&amp;</span>[<span class="number">2</span>; <span class="number">16</span>]) {
+    <span class="macro">assert_eq!</span>[sum, <span class="number">32</span>];
+}</code></pre></div>
+<p>With a fallback, it works on every architecture:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>devela::arch_kernel;
+
+<span class="macro">arch_kernel!</span> {
+    <span class="attr">#[x86(<span class="string">"avx2"</span>)]
+    </span><span class="kw">fn </span>count_lines(bytes: <span class="kw-2">&amp;</span>[u8]) -&gt; usize {
+        <span class="comment">// the same code as below, which the compiler can now vectorize with AVX2
+        </span>bytes.iter().filter(|&amp;&amp;byte| byte == <span class="string">b'\n'</span>).count()
+    } <span class="kw">else </span>{
+        bytes.iter().filter(|&amp;&amp;byte| byte == <span class="string">b'\n'</span>).count()
+    }
+}
+<span class="macro">assert_eq!</span>[count_lines(<span class="string">b"one\ntwo\n"</span>), <span class="number">2</span>];</code></pre></div><h2 id="x86-cheat-sheet"><a class="doc-anchor" href="#x86-cheat-sheet">§</a>x86 cheat sheet</h2>
+<p>What you can call in the body of an <code>#[x86(..)]</code> kernel, by the feature to name.</p>
+<p>A name reads as width, operation and element type:</p>
+<ul>
+<li><code>_mm</code> works on 128-bit registers and <code>_mm256</code> on 256-bit ones.</li>
+<li><code>epi8</code> to <code>epi64</code> are signed integers, and <code>epu8</code> to <code>epu64</code> unsigned ones.</li>
+<li><code>ps</code> and <code>pd</code> are <code>f32</code> and <code>f64</code> lanes, <code>ss</code> and <code>sd</code> only the lowest lane.</li>
+<li><code>si128</code> and <code>si256</code> are the whole register.</li>
+</ul>
+<p>A feature includes the ones it builds on: <code>avx2</code> covers every section from <code>sse</code> to <code>avx</code>.
+Name several when you need them, as in <code>#[x86("avx2", "bmi2")]</code>.</p>
+<p>Braces stand for one name per item. Shift counts and shuffle masks must be constants.
+Names taking or returning a 64-bit integer in a general register exist only on x86-64.</p>
+<ul>
+<li>128-bit vectors: <a href="#sse-f32-in-__m128"><code>sse</code></a>, <a href="#sse2-integers-in-__m128i-f64-in-__m128d"><code>sse2</code></a>,
+<a href="#sse3-sideways-f32-and-f64"><code>sse3</code></a>, <a href="#ssse3-more-for-__m128i"><code>ssse3</code></a>,
+<a href="#sse41-blends-rounding-widening"><code>sse4.1</code></a>, <a href="#sse42-strings-and-crc-32c"><code>sse4.2</code></a>.</li>
+<li>256-bit vectors: <a href="#avx-f32-in-__m256-f64-in-__m256d"><code>avx</code></a>,
+<a href="#avx2-integers-in-__m256i"><code>avx2</code></a>.</li>
+<li>both widths: <a href="#fma-multiply-and-add-in-one-step"><code>fma</code></a>.</li>
+<li><a href="#bits-and-integers">bits and integers</a>: <code>popcnt</code>, <code>lzcnt</code>, <code>bmi1</code>, <code>bmi2</code>, <code>adx</code>.</li>
+<li><a href="#cryptography-and-randomness">cryptography and randomness</a>: <code>aes</code>, <code>pclmulqdq</code>,
+<code>rdrand</code>, <code>rdseed</code>.</li>
+</ul>
+<h3 id="sse-f32-in-__m128"><a class="doc-anchor" href="#sse-f32-in-__m128">§</a><code>sse</code>: <code>f32</code> in <code>__m128</code></h3>
+<ul>
+<li>memory, <code>unsafe</code>:
+<ul>
+<li>load: <code>_mm_{load,loadr,loadu}_ps</code>, <code>_mm_load_ss</code>.</li>
+<li>store: <code>_mm_{store,store1,storer,storeu}_ps</code>, <code>_mm_store_ss</code>.</li>
+</ul>
+</li>
+<li>arithmetic:
+<ul>
+<li>basic: <code>_mm_{add,sub,mul,div}_{ps,ss}</code>.</li>
+<li>min, max, roots, reciprocals: <code>_mm_{min,max,sqrt,rcp,rsqrt}_{ps,ss}</code>.</li>
+</ul>
+</li>
+<li>bit logic: <code>_mm_{and,andnot,or,xor}_ps</code>.</li>
+<li>compare:
+<ul>
+<li>into a mask: <code>_mm_cmp{eq,ge,gt,le,lt,neq,nge,ngt,nle,nlt,ord,unord}_{ps,ss}</code>.</li>
+<li>into an <code>i32</code>: <code>_mm_comi{eq,ge,gt,le,lt,neq}_ss</code>.</li>
+<li>sign bits to an integer: <code>_mm_movemask_ps</code>.</li>
+</ul>
+</li>
+<li>build: <code>_mm_{set,set1,setr,setzero}_ps</code>, <code>_mm_set_ss</code>.</li>
+<li>rearrange: <code>_mm_shuffle_ps</code>, <code>_mm_unpack{hi,lo}_ps</code>, <code>_mm_move_ss</code>, <code>_mm_move{hl,lh}_ps</code>.</li>
+<li>convert: <code>_mm_cvtsi32_ss</code>, <code>_mm_cvtss_{f32,si32}</code>.</li>
+<li>prefetch: <code>_mm_prefetch</code>.</li>
+</ul>
+<h3 id="sse2-integers-in-__m128i-f64-in-__m128d"><a class="doc-anchor" href="#sse2-integers-in-__m128i-f64-in-__m128d">§</a><code>sse2</code>: integers in <code>__m128i</code>, <code>f64</code> in <code>__m128d</code></h3>
+<ul>
+<li>memory:
+<ul>
+<li>safe: <code>arch_load_128</code>, <code>arch_store_128</code>.</li>
+<li>load, <code>unsafe</code>: <code>_mm_{load,loadu}_si128</code>, <code>_mm_loadl_epi64</code>,
+<code>_mm_{load,load1,loadh,loadl,loadr,loadu}_pd</code>, <code>_mm_load_sd</code>.</li>
+<li>store, <code>unsafe</code>: <code>_mm_store{,u}_si128</code>, <code>_mm_storel_epi64</code>,
+<code>_mm_{store,store1,storeh,storer,storeu}_pd</code>, <code>_mm_store_sd</code>.</li>
+</ul>
+</li>
+<li>arithmetic:
+<ul>
+<li>add, subtract: <code>_mm_{add,sub}_epi{8,16,32,64}</code>, <code>_mm_{add,sub}_{pd,sd}</code>.</li>
+<li>saturating: <code>_mm_{adds,subs}_ep{i,u}{8,16}</code>.</li>
+<li>multiply: <code>_mm_mullo_epi16</code>, <code>_mm_mulhi_ep{i,u}16</code>, <code>_mm_mul_epu32</code>,
+<code>_mm_{mul,div}_{pd,sd}</code>.</li>
+<li>multiply and add pairs: <code>_mm_madd_epi16</code>.</li>
+<li>min, max: <code>_mm_{min,max}_epi16</code>, <code>_mm_{min,max}_epu8</code>, <code>_mm_{min,max}_{pd,sd}</code>.</li>
+<li>average, sum of byte differences: <code>_mm_avg_epu{8,16}</code>, <code>_mm_sad_epu8</code>.</li>
+<li>square root: <code>_mm_sqrt_{pd,sd}</code>.</li>
+</ul>
+</li>
+<li>bit logic: <code>_mm_{and,andnot,or,xor}_{si128,pd}</code>.</li>
+<li>compare:
+<ul>
+<li>integers: <code>_mm_cmp{eq,gt,lt}_epi{8,16,32}</code>.</li>
+<li><code>f64</code>: <code>_mm_cmp{eq,ge,gt,le,lt,neq,nge,ngt,nle,nlt,ord,unord}_{pd,sd}</code>,
+<code>_mm_comi{eq,ge,gt,le,lt,neq}_sd</code>.</li>
+<li>top bits to an integer: <code>_mm_movemask_{epi8,pd}</code>.</li>
+</ul>
+</li>
+<li>shift:
+<ul>
+<li>by a constant: <code>_mm_{slli,srli}_epi{16,32,64}</code>, <code>_mm_srai_epi{16,32}</code>.</li>
+<li>by a register: <code>_mm_{sll,srl}_epi{16,32,64}</code>, <code>_mm_sra_epi{16,32}</code>.</li>
+<li>whole bytes: <code>_mm_{slli,srli,bslli,bsrli}_si128</code>.</li>
+</ul>
+</li>
+<li>build:
+<ul>
+<li>integers: <code>_mm_{set,set1,setr}_epi{8,16,32}</code>, <code>_mm_{set,set1}_epi64x</code>, <code>_mm_setzero_si128</code>.</li>
+<li><code>f64</code>: <code>_mm_{set,set1,setr,setzero}_pd</code>, <code>_mm_set_sd</code>.</li>
+</ul>
+</li>
+<li>rearrange:
+<ul>
+<li>one lane: <code>_mm_{extract,insert}_epi16</code>.</li>
+<li>interleave: <code>_mm_unpack{hi,lo}_epi{8,16,32,64}</code>, <code>_mm_unpack{hi,lo}_pd</code>.</li>
+<li>shuffle, move: <code>_mm_shuffle_epi32</code>, <code>_mm_shuffle{hi,lo}_epi16</code>, <code>_mm_shuffle_pd</code>,
+<code>_mm_move_{epi64,sd}</code>.</li>
+<li>narrow, saturating: <code>_mm_packs_epi{16,32}</code>, <code>_mm_packus_epi16</code>.</li>
+</ul>
+</li>
+<li>convert:
+<ul>
+<li>lanes: <code>_mm_cvtepi32_{ps,pd}</code>, <code>_mm_{cvt,cvtt}{ps,pd}_epi32</code>, <code>_mm_cvtps_pd</code>,
+<code>_mm_cvtpd_ps</code>, <code>_mm_cvtsd_ss</code>, <code>_mm_cvtss_sd</code>.</li>
+<li>to and from scalars: <code>_mm_cvtsi{32,64}_si128</code>, <code>_mm_cvtsi128_si{32,64}</code>,
+<code>_mm_cvtsi{32,64}_sd</code>, <code>_mm_cvtsd_{f64,si32,si64}</code>, <code>_mm_cvttsd_si{32,64}</code>.</li>
+<li>reinterpret: <code>_mm_castps_{pd,si128}</code>, <code>_mm_castpd_{ps,si128}</code>, <code>_mm_castsi128_{ps,pd}</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="sse3-sideways-f32-and-f64"><a class="doc-anchor" href="#sse3-sideways-f32-and-f64">§</a><code>sse3</code>: sideways <code>f32</code> and <code>f64</code></h3>
+<ul>
+<li>add or subtract across: <code>_mm_{hadd,hsub}_p{s,d}</code>.</li>
+<li>alternate subtract and add: <code>_mm_addsub_p{s,d}</code>.</li>
+<li>duplicate lanes: <code>_mm_movedup_pd</code>, <code>_mm_move{h,l}dup_ps</code>.</li>
+</ul>
+<h3 id="ssse3-more-for-__m128i"><a class="doc-anchor" href="#ssse3-more-for-__m128i">§</a><code>ssse3</code>: more for <code>__m128i</code></h3>
+<ul>
+<li>shuffle bytes by a register: <code>_mm_shuffle_epi8</code>.</li>
+<li>join and shift: <code>_mm_alignr_epi8</code>.</li>
+<li>absolute value, apply signs: <code>_mm_{abs,sign}_epi{8,16,32}</code>.</li>
+<li>add or subtract across: <code>_mm_{hadd,hsub}_epi{16,32}</code>, <code>_mm_{hadds,hsubs}_epi16</code>.</li>
+<li>multiply: <code>_mm_maddubs_epi16</code>, <code>_mm_mulhrs_epi16</code>.</li>
+</ul>
+<h3 id="sse41-blends-rounding-widening"><a class="doc-anchor" href="#sse41-blends-rounding-widening">§</a><code>sse4.1</code>: blends, rounding, widening</h3>
+<ul>
+<li>pick from two: <code>_mm_blend_{epi16,ps,pd}</code>, <code>_mm_blendv_{epi8,ps,pd}</code>.</li>
+<li>round: <code>_mm_{ceil,floor,round}_{ps,pd,ss,sd}</code>.</li>
+<li>widen: <code>_mm_cvtepi8_epi{16,32,64}</code>, <code>_mm_cvtepi16_epi{32,64}</code>, <code>_mm_cvtepi32_epi64</code>,
+<code>_mm_cvtepu8_epi{16,32,64}</code>, <code>_mm_cvtepu16_epi{32,64}</code>, <code>_mm_cvtepu32_epi64</code>.</li>
+<li>one lane: <code>_mm_{extract,insert}_epi{8,32,64}</code>, <code>_mm_{extract,insert}_ps</code>.</li>
+<li>min, max: <code>_mm_{min,max}_epi{8,32}</code>, <code>_mm_{min,max}_epu{16,32}</code>, <code>_mm_minpos_epu16</code>.</li>
+<li>multiply: <code>_mm_mul_epi32</code>, <code>_mm_mullo_epi32</code>, <code>_mm_dp_p{s,d}</code>.</li>
+<li>compare, narrow: <code>_mm_cmpeq_epi64</code>, <code>_mm_packus_epi32</code>.</li>
+<li>test bits: <code>_mm_test{c,z}_si128</code>, <code>_mm_test_all_{ones,zeros}</code>, <code>_mm_test_mix_ones_zeros</code>.</li>
+<li>differences of byte blocks: <code>_mm_mpsadbw_epu8</code>.</li>
+</ul>
+<h3 id="sse42-strings-and-crc-32c"><a class="doc-anchor" href="#sse42-strings-and-crc-32c">§</a><code>sse4.2</code>: strings and CRC-32C</h3>
+<ul>
+<li>search bytes: <code>_mm_cmpistr{i,m}</code>.</li>
+<li>compare: <code>_mm_cmpgt_epi64</code>.</li>
+<li>CRC-32C (Castagnoli): <code>_mm_crc32_u{8,16,32,64}</code>.</li>
+</ul>
+<h3 id="avx-f32-in-__m256-f64-in-__m256d"><a class="doc-anchor" href="#avx-f32-in-__m256-f64-in-__m256d">§</a><code>avx</code>: <code>f32</code> in <code>__m256</code>, <code>f64</code> in <code>__m256d</code></h3>
+<ul>
+<li>memory:
+<ul>
+<li>safe: <code>arch_load_256</code>, <code>arch_store_256</code>.</li>
+<li>load, <code>unsafe</code>: <code>_mm256_{load,loadu}_{ps,pd,si256}</code>, <code>_mm256_loadu2_m128{,d,i}</code>,
+<code>_mm256_maskload_p{s,d}</code>, <code>_mm_maskload_p{s,d}</code>.</li>
+<li>store, <code>unsafe</code>: <code>_mm256_{store,storeu}_{ps,pd,si256}</code>, <code>_mm256_storeu2_m128{,d,i}</code>,
+<code>_mm256_maskstore_p{s,d}</code>, <code>_mm_maskstore_p{s,d}</code>.</li>
+</ul>
+</li>
+<li>arithmetic:
+<ul>
+<li>basic: <code>_mm256_{add,sub,mul,div}_p{s,d}</code>.</li>
+<li>across or alternating: <code>_mm256_{hadd,hsub,addsub}_p{s,d}</code>.</li>
+<li>min, max, roots, reciprocals: <code>_mm256_{min,max,sqrt}_p{s,d}</code>, <code>_mm256_{rcp,rsqrt}_ps</code>,
+<code>_mm256_dp_ps</code>.</li>
+<li>round: <code>_mm256_{ceil,floor,round}_p{s,d}</code>.</li>
+</ul>
+</li>
+<li>bit logic: <code>_mm256_{and,andnot,or,xor}_p{s,d}</code>.</li>
+<li>compare:
+<ul>
+<li>into a mask: <code>_mm256_cmp_p{s,d}</code>, <code>_mm_cmp_{ps,pd,ss,sd}</code>.</li>
+<li>test bits: <code>_mm256_test{c,z}_{ps,pd,si256}</code>, <code>_mm_test{c,z}_p{s,d}</code>.</li>
+<li>sign bits to an integer: <code>_mm256_movemask_p{s,d}</code>.</li>
+</ul>
+</li>
+<li>build: <code>_mm256_{set,set1,setr}_epi{8,16,32}</code>, <code>_mm256_set1_epi64x</code>,
+<code>_mm256_{set,setr}_epi64x</code>, <code>_mm256_{set,set1,setr,setzero}_p{s,d}</code>, <code>_mm256_setzero_si256</code>.</li>
+<li>rearrange:
+<ul>
+<li>pick from two: <code>_mm256_{blend,blendv}_p{s,d}</code>.</li>
+<li>shuffle, permute: <code>_mm256_{shuffle,permute,permutevar}_p{s,d}</code>,
+<code>_mm_{permute,permutevar}_p{s,d}</code>, <code>_mm256_permute2f128_{ps,pd,si256}</code>,
+<code>_mm256_unpack{hi,lo}_p{s,d}</code>, <code>_mm256_movedup_pd</code>, <code>_mm256_move{h,l}dup_ps</code>.</li>
+<li>repeat one value: <code>_mm256_broadcast_{ss,sd,ps,pd}</code>.</li>
+<li>one lane: <code>_mm256_extract_epi{32,64}</code>, <code>_mm256_insert_epi{8,16,32,64}</code>, <code>_mm256_cvtss_f32</code>,
+<code>_mm256_cvtsd_f64</code>, <code>_mm256_cvtsi256_si32</code>.</li>
+<li>128-bit halves: <code>_mm256_{extractf128,insertf128}_{ps,pd,si256}</code>,
+<code>_mm256_{set,setr}_m128{,d,i}</code>.</li>
+</ul>
+</li>
+<li>convert:
+<ul>
+<li>lanes: <code>_mm256_cvtepi32_p{s,d}</code>, <code>_mm256_{cvt,cvtt}{ps,pd}_epi32</code>, <code>_mm256_cvtps_pd</code>,
+<code>_mm256_cvtpd_ps</code>.</li>
+<li>reinterpret: <code>_mm256_castps_{pd,si256}</code>, <code>_mm256_castpd_{ps,si256}</code>,
+<code>_mm256_castsi256_{ps,pd}</code>.</li>
+<li>change width: <code>_mm256_castps256_ps128</code>, <code>_mm256_castpd256_pd128</code>, <code>_mm256_castsi256_si128</code>,
+<code>_mm256_zext{ps128_ps256,pd128_pd256,si128_si256}</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="avx2-integers-in-__m256i"><a class="doc-anchor" href="#avx2-integers-in-__m256i">§</a><code>avx2</code>: integers in <code>__m256i</code></h3>
+<ul>
+<li>memory, <code>unsafe</code>:
+<ul>
+<li>masked load: <code>_mm256_maskload_epi{32,64}</code>, <code>_mm_maskload_epi{32,64}</code>.</li>
+<li>masked store: <code>_mm256_maskstore_epi{32,64}</code>, <code>_mm_maskstore_epi{32,64}</code>.</li>
+</ul>
+</li>
+<li>arithmetic:
+<ul>
+<li>add, subtract: <code>_mm256_{add,sub}_epi{8,16,32,64}</code>.</li>
+<li>saturating: <code>_mm256_{adds,subs}_ep{i,u}{8,16}</code>.</li>
+<li>across: <code>_mm256_{hadd,hsub}_epi{16,32}</code>, <code>_mm256_{hadds,hsubs}_epi16</code>.</li>
+<li>multiply: <code>_mm256_mullo_epi{16,32}</code>, <code>_mm256_mulhi_ep{i,u}16</code>, <code>_mm256_mulhrs_epi16</code>,
+<code>_mm256_mul_ep{i,u}32</code>.</li>
+<li>multiply and add pairs: <code>_mm256_madd_epi16</code>, <code>_mm256_maddubs_epi16</code>.</li>
+<li>min, max: <code>_mm256_{min,max}_ep{i,u}{8,16,32}</code>.</li>
+<li>absolute value, apply signs: <code>_mm256_{abs,sign}_epi{8,16,32}</code>.</li>
+<li>average, differences of bytes: <code>_mm256_avg_epu{8,16}</code>, <code>_mm256_sad_epu8</code>,
+<code>_mm256_mpsadbw_epu8</code>.</li>
+</ul>
+</li>
+<li>bit logic: <code>_mm256_{and,andnot,or,xor}_si256</code>.</li>
+<li>compare:
+<ul>
+<li>into a mask: <code>_mm256_cmp{eq,gt}_epi{8,16,32,64}</code>.</li>
+<li>top bits to an integer: <code>_mm256_movemask_epi8</code>.</li>
+</ul>
+</li>
+<li>shift:
+<ul>
+<li>by a constant: <code>_mm256_{slli,srli}_epi{16,32,64}</code>, <code>_mm256_srai_epi{16,32}</code>,
+<code>_mm256_{bslli,bsrli}_epi128</code>.</li>
+<li>by a register: <code>_mm256_{sll,srl}_epi{16,32,64}</code>, <code>_mm256_sra_epi{16,32}</code>.</li>
+<li>each lane by its own: <code>_mm256_{sllv,srlv}_epi{32,64}</code>, <code>_mm256_srav_epi32</code>,
+<code>_mm_{sllv,srlv}_epi{32,64}</code>, <code>_mm_srav_epi32</code>.</li>
+</ul>
+</li>
+<li>rearrange:
+<ul>
+<li>within halves: <code>_mm256_shuffle_epi{8,32}</code>, <code>_mm256_shuffle{hi,lo}_epi16</code>,
+<code>_mm256_alignr_epi8</code>, <code>_mm256_unpack{hi,lo}_epi{8,16,32,64}</code>.</li>
+<li>across halves: <code>_mm256_permute2x128_si256</code>, <code>_mm256_permute4x64_{epi64,pd}</code>,
+<code>_mm256_permutevar8x32_{epi32,ps}</code>.</li>
+<li>pick from two: <code>_mm256_blend_epi{16,32}</code>, <code>_mm256_blendv_epi8</code>, <code>_mm_blend_epi32</code>.</li>
+<li>repeat one value:
+<code>_mm256_broadcast{b_epi8,w_epi16,d_epi32,q_epi64,ss_ps,sd_pd,si128_si256}</code>,
+<code>_mm_broadcast{b_epi8,w_epi16,d_epi32,q_epi64,ss_ps,sd_pd}</code>.</li>
+<li>one lane, one half: <code>_mm256_extract_epi{8,16}</code>, <code>_mm256_{extracti128,inserti128}_si256</code>.</li>
+<li>narrow, saturating: <code>_mm256_{packs,packus}_epi{16,32}</code>.</li>
+<li>widen: <code>_mm256_cvtepi8_epi{16,32,64}</code>, <code>_mm256_cvtepi16_epi{32,64}</code>,
+<code>_mm256_cvtepi32_epi64</code>, <code>_mm256_cvtepu8_epi{16,32,64}</code>, <code>_mm256_cvtepu16_epi{32,64}</code>,
+<code>_mm256_cvtepu32_epi64</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="fma-multiply-and-add-in-one-step"><a class="doc-anchor" href="#fma-multiply-and-add-in-one-step">§</a><code>fma</code>: multiply and add in one step</h3>
+<ul>
+<li>lanes: <code>_mm_{fmadd,fmsub,fnmadd,fnmsub}_p{s,d}</code>, <code>_mm256_{fmadd,fmsub,fnmadd,fnmsub}_p{s,d}</code>.</li>
+<li>alternating: <code>_mm_{fmaddsub,fmsubadd}_p{s,d}</code>, <code>_mm256_{fmaddsub,fmsubadd}_p{s,d}</code>.</li>
+<li>lowest lane: <code>_mm_{fmadd,fmsub,fnmadd,fnmsub}_s{s,d}</code>.</li>
+</ul>
+<h3 id="bits-and-integers"><a class="doc-anchor" href="#bits-and-integers">§</a>bits and integers</h3>
+<ul>
+<li><code>popcnt</code>, count ones: <code>_popcnt{32,64}</code>.</li>
+<li><code>lzcnt</code>, count leading zeros: <code>_lzcnt_u{32,64}</code>.</li>
+<li><code>bmi1</code>, bit tricks:
+<ul>
+<li>count trailing zeros: <code>_tzcnt_u{32,64}</code>.</li>
+<li>lowest set bit: <code>_bls{i,r,msk}_u{32,64}</code>.</li>
+<li>and not, extract a field: <code>_andn_u{32,64}</code>, <code>_bextr{,2}_u{32,64}</code>.</li>
+</ul>
+</li>
+<li><code>bmi2</code>, more bit tricks:
+<ul>
+<li>gather or scatter bits: <code>_{pext,pdep}_u{32,64}</code>.</li>
+<li>clear high bits, full multiply: <code>_bzhi_u{32,64}</code>, <code>_mulx_u{32,64}</code>.</li>
+</ul>
+</li>
+<li><code>adx</code>, add with carry: <code>_addcarryx_u{32,64}</code>.</li>
+</ul>
+<h3 id="cryptography-and-randomness"><a class="doc-anchor" href="#cryptography-and-randomness">§</a>cryptography and randomness</h3>
+<ul>
+<li><code>aes</code>, AES rounds:
+<ul>
+<li>encrypt, decrypt: <code>_mm_aes{enc,enclast,dec,declast}_si128</code>.</li>
+<li>keys: <code>_mm_aesimc_si128</code>, <code>_mm_aeskeygenassist_si128</code>.</li>
+</ul>
+</li>
+<li><code>pclmulqdq</code>, carry-less multiplication: <code>_mm_clmulepi64_si128</code>.</li>
+<li><code>rdrand</code>, random numbers: <code>_rdrand{16,32,64}_step</code>.</li>
+<li><code>rdseed</code>, random seeds: <code>_rdseed{16,32,64}_step</code>.</li>
+</ul>
+</div></details></section></div></main></body></html>

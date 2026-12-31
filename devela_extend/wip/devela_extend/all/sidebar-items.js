@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ClipboardArboardError","ImageCodecError","TextCosmicAlign"],"struct":["ClipboardArboard","CpalHost","CpalStream","FontCosmic","GilrsBackend","ImageJpeg","ImagePng","MidirInput","MidirOutput","PcmSymphonia","Sdl3Backend","TermCrossterm","TermCrosstermRestore","TextCosmic"]};

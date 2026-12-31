@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PrefixBi","PrefixSi"],"struct":["PrefixAmount"],"trait":["UnitPrefix"]};

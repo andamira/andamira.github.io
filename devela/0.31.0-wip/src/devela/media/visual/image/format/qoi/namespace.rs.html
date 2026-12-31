@@ -1,0 +1,367 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/devela/src/media/visual/image/format/qoi/namespace.rs`."><title>namespace.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../../../../" data-static-root-path="../../../../../../../static.files/" data-current-crate="devela" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (528ecff3e 2026-12-30)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../../../../src-files.js"></script><script defer src="../../../../../../../static.files/main-78d45f05.js"></script><noscript><link rel="stylesheet" href="../../../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../../../static.files/favicon-044be391.svg"><script>
+  document.addEventListener("DOMContentLoaded", async function() {
+    // Ensure this script runs only once per page load
+    if (window.scriptLoaderInitialized) return;
+    window.scriptLoaderInitialized = true;
+
+    // console.log("Loaded: src/_doc/header.html:"); // DEBUG
+
+    /* settings */
+
+    const crateConfigs = {
+      "devela": {
+        katex: ["/all", "/all_", "/media/visual/color", "/num", "/phys"],
+        katexChem: ["/all/","/all_", "/phys/"]
+      },
+    };
+
+    // Find which crate this page belongs to
+    let currentCrate = null;
+    let relativePath = null;
+    for (const crateName of Object.keys(crateConfigs)) {
+      // Find the LAST occurrence of the crate name in the path
+      const lastCrateIndex = window.location.pathname.lastIndexOf(`/${crateName}/`);
+      if (lastCrateIndex !== -1) {
+        currentCrate = crateName;
+        // Extract everything after the last occurence of the crate name
+        relativePath = window.location.pathname.slice(lastCrateIndex + crateName.length + 1);
+        break;
+      }
+    }
+    if (!currentCrate) return; // Not a known crate
+    const config = crateConfigs[currentCrate];
+
+    /* load resources */
+
+    try {
+      if (config.katex && config.katex.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatex().catch(handleMathError);
+      // } else {
+      //   console.log("Not loading KaTeX for:", relativePath); // DEBUG
+      }
+      if (config.katexChem && config.katexChem.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatexChem().catch(handleMathError);
+      }
+    } catch (error) {
+      handleMathError(error);
+    }
+
+    /* resource loading functions */
+
+    // INFO: https://katex.org/docs/browser.html#starter-template
+    // INFO: https://github.com/KaTeX/KaTeX/tree/main/contrib/copy-tex
+    async function loadKatex() {
+      console.log("Loading KaTeX for:", relativePath);
+
+      // Load CSS, and scripts sequentially
+      const katexCSS = document.createElement("link");
+      katexCSS.rel = "stylesheet";
+      katexCSS.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"; // ↓ !=
+      katexCSS.integrity = "sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG";
+      katexCSS.crossOrigin = "anonymous";
+      document.head.appendChild(katexCSS);
+
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js",
+        integrity: "sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" // !=
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js",
+        integrity: "sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" // ==
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/copy-tex.min.js",
+        integrity: "sha384-Pe2JWbaShhSRT0SESJ9XLPeAsi4yrNi7r/CiH0Coq7giBjK5a6Ae7XcybE8rNlQP" // ==
+      });
+
+      // Initialize KaTeX
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "$$", right: "$$", display: true},
+          {left: "$", right: "$", display: false},
+          {left: "\\(", right: "\\)", display: false},
+          {left: "\\[", right: "\\]", display: true}
+        ],
+        trust: (context) => context.command === "\\href"
+      });
+      // Add custom styles: https://katex.org/docs/issues.html#css-customization
+      const katexStyle = document.createElement("style");
+      katexStyle.textContent = `
+        .katex-display { overflow: hidden; }
+        .docblock p { overflow-y: hidden; }
+      `;
+      document.head.appendChild(katexStyle);
+    }
+
+    // INFO: https://github.com/KaTeX/KaTeX/blob/main/contrib/mhchem/README.md
+    async function loadKatexChem() {
+      console.log("Loading KaTeX MhChem plugin for:", relativePath);
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/mhchem.min.js",
+        integrity: "sha384-fB8BH//9nBzROkMUsu/Dr35jWHIbnKesUo9rW0hfEgw8mZGnkAyBAjKX9F98OVuo" // ==
+      });
+    }
+
+    /* helper functions */
+
+    function loadScript(config) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = config.src;
+        if (config.integrity) {
+          script.integrity = config.integrity;
+          script.crossOrigin = "anonymous";
+        }
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Failed to load script: ${config.src}`));
+        document.head.appendChild(script);
+      });
+    }
+    function handleMathError(error) {
+      console.error("Math rendering error:", error);
+    }
+  });
+</script>
+
+<style>
+/* hidden doctest helpers */
+.docblock .devela-hide-next,
+.docblock .devela-hide-next + * { display: none !important; }
+.docblock .example-wrap:has(> pre.rust-example-rendered > code:empty) { display: none; }
+
+/* doc metadata */
+.docblock > p:has(> sup._doc_meta) {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.4rem 0.3rem 0 0.3rem;
+  background-color: var(--code-block-background-color);
+  background-color: color-mix(in srgb,
+    var(--code-block-background-color) 50%, var(--main-background-color));
+}
+/* A metadata row with another metadata row later is not the last row. */
+.docblock > p:has(> sup._doc_meta):has(~ p > sup._doc_meta) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+/* A metadata row with another metadata row before it is not the first row. */
+.docblock > p:has(> sup._doc_meta) ~ p:has(> sup._doc_meta) {
+  padding-top: 0;
+}
+</style>
+
+<style>
+.suite-wip-banner { box-sizing:border-box; display:flex; flex-wrap:wrap;
+  justify-content:center; align-items:baseline; gap:.2rem .55rem;
+  width:100%; margin:0 0 1rem; padding:.3rem .65rem;
+  border:1px solid var(--border-color); border-radius:4px;
+  background:var(--main-background-color); color:var(--main-color);
+  font-size:.75rem; line-height:1.4; }
+.suite-wip-banner > * { white-space:nowrap; }
+.suite-wip-banner > * + *::before { content:"·"; margin-right:.55rem; opacity:.45; }
+.suite-wip-banner a { color:inherit; text-decoration:none; }
+.suite-wip-banner a:hover { text-decoration:underline; }
+.suite-wip-banner .wip { font-weight:700; letter-spacing:.08em; }
+.suite-wip-banner code { font-size:inherit; }
+@media(max-width:700px){ .suite-wip-banner { justify-content:flex-start; font-size:.72rem; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const main = document.querySelector("main");
+    if (!main || main.querySelector(".suite-wip-banner")) return;
+    const banner = document.createElement("aside");
+    banner.className = "suite-wip-banner";
+    banner.setAttribute("aria-label", "WIP documentation build");
+    banner.innerHTML =
+        '<a class="wip" href="/">WIP</a>' +
+        '<a href="https://andamira.github.io/devela/wip/devela/">devela 0.31.0-wip</a>' +
+        '<span>MSRV 1.100.0</span>' +
+        '<span>built 2026-12-31</span>' +
+        '<span>source <a href="https://github.com/andamira/devela/commit/68d4df8cefa30ef647cafa543d854f341e539a7e">' +
+        '<code>68d4df8c+dirty</code></a></span>';
+    main.prepend(banner);
+});
+</script>
+
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">devela/media/visual/image/format/qoi/</div>namespace.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">//
+<a href=#2 id=2 data-nosnippet>2</a></span><span class="doccomment">//! Defines [`Qoi`].
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="comment">//
+<a href=#4 id=4 data-nosnippet>4</a>
+<a href=#5 id=5 data-nosnippet>5</a></span><span class="kw">use </span><span class="kw">super</span>::<span class="kw">super</span>::rgba::{<a class="self" href="../_.rs.html#33-49">self</a>, <a href="../rgba.rs.html#10-41">Pixels</a>};
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span><span class="kw">super</span>::_decode::{<a class="self" href="_.rs.html#5-13">self</a>, <a href="_decode.rs.html#9">SIGNATURE</a>};
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span><a href="_.rs.html#5-13"><span class="kw">super</span>::_encode</a>;
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span><a href="../../error.rs.html#39"><span class="kw">crate</span>::ImageError::InvalidPixel</a>;
+<a href=#9 id=9 data-nosnippet>9</a><span class="kw">use crate</span>::{<a href="../../../../../geom/metric/extent.rs.html#52">Extent2</a>, <a href="../../info.rs.html#29-34">ImageFrameInfo</a>, <a href="../../info.rs.html#14-20">ImageInfo</a>, <a href="../../error.rs.html#13">ImageResult</a>, <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>, <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap</a>};
+<a href=#10 id=10 data-nosnippet>10</a>
+<a href=#11 id=11 data-nosnippet>11</a><span class="attr">#[doc = <span class="macro">crate::_tags!</span>(image codec)]
+<a href=#12 id=12 data-nosnippet>12</a></span><span class="doccomment">/// Encoding and decoding for &lt;abbr title="Quite OK Image"&gt;QOI&lt;/abbr&gt; images.
+<a href=#13 id=13 data-nosnippet>13</a></span><span class="attr">#[doc = <span class="macro">crate::_doc_meta!</span>{
+<a href=#14 id=14 data-nosnippet>14</a>    location(<span class="string">"media/visual/image/format"</span>, <span class="kw">struct </span>Qoi),
+<a href=#15 id=15 data-nosnippet>15</a>    test_size_of(Qoi = <span class="number">0</span>),
+<a href=#16 id=16 data-nosnippet>16</a>}]
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="doccomment">/// A lossless format for RGB and RGBA images with 8-bit samples, much simpler
+<a href=#18 id=18 data-nosnippet>18</a>/// and usually faster than PNG.
+<a href=#19 id=19 data-nosnippet>19</a>///
+<a href=#20 id=20 data-nosnippet>20</a>/// The methods work on caller-provided storage, without allocating,
+<a href=#21 id=21 data-nosnippet>21</a>/// and all of them are `const`. They read or write the pixels in a single pass,
+<a href=#22 id=22 data-nosnippet>22</a>/// and need no other buffer.
+<a href=#23 id=23 data-nosnippet>23</a>///
+<a href=#24 id=24 data-nosnippet>24</a>/// # Formats
+<a href=#25 id=25 data-nosnippet>25</a>/// The header declares the channels and the color space,
+<a href=#26 id=26 data-nosnippet>26</a>/// which together give one of these formats:
+<a href=#27 id=27 data-nosnippet>27</a>///
+<a href=#28 id=28 data-nosnippet>28</a>/// | Channels | sRGB | Linear |
+<a href=#29 id=29 data-nosnippet>29</a>/// | --- | --- | --- |
+<a href=#30 id=30 data-nosnippet>30</a>/// | 3 | `RGB8` | `RGB_LIN8` |
+<a href=#31 id=31 data-nosnippet>31</a>/// | 4 | `RGBA8` | `RGBA_LIN8` |
+<a href=#32 id=32 data-nosnippet>32</a>///
+<a href=#33 id=33 data-nosnippet>33</a>/// The alpha is straight, and always linear.
+<a href=#34 id=34 data-nosnippet>34</a>///
+<a href=#35 id=35 data-nosnippet>35</a>/// # Example
+<a href=#36 id=36 data-nosnippet>36</a>/// ```
+<a href=#37 id=37 data-nosnippet>37</a>/// use devela::{Qoi, RasterFormat};
+<a href=#38 id=38 data-nosnippet>38</a>///
+<a href=#39 id=39 data-nosnippet>39</a>/// let pixels = [255, 0, 0, 255, 0, 0, 254, 1, 0];
+<a href=#40 id=40 data-nosnippet>40</a>/// let mut out = [0; 40];
+<a href=#41 id=41 data-nosnippet>41</a>/// let len = Qoi::encode_rgb8(&amp;pixels, 3, 1, &amp;mut out)?;
+<a href=#42 id=42 data-nosnippet>42</a>/// let image = &amp;out[..len];
+<a href=#43 id=43 data-nosnippet>43</a>///
+<a href=#44 id=44 data-nosnippet>44</a>/// assert_eq![Qoi::info(image)?.format, RasterFormat::RGB8];
+<a href=#45 id=45 data-nosnippet>45</a>/// let mut decoded = [0; 9];
+<a href=#46 id=46 data-nosnippet>46</a>/// Qoi::decode_u8(image, &amp;mut decoded)?;
+<a href=#47 id=47 data-nosnippet>47</a>/// assert_eq![decoded, pixels];
+<a href=#48 id=48 data-nosnippet>48</a>/// # Ok::&lt;(), devela::ImageError&gt;(())
+<a href=#49 id=49 data-nosnippet>49</a>/// ```
+<a href=#50 id=50 data-nosnippet>50</a></span><span class="attr">#[derive(<a href="../../../../../../../devela/all/derive.Debug.html">Debug</a>)]
+<a href=#51 id=51 data-nosnippet>51</a></span><span class="kw">pub struct </span><a href="../../../../../../../devela/all/struct.Qoi.html">Qoi</a>;
+<a href=#52 id=52 data-nosnippet>52</a>
+<a href=#53 id=53 data-nosnippet>53</a><span class="doccomment">/// # Queries
+<a href=#54 id=54 data-nosnippet>54</a></span><span class="attr">#[rustfmt::skip]
+<a href=#55 id=55 data-nosnippet>55</a></span><span class="kw">impl </span><a href="#51">Qoi</a> {
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="doccomment">/// The signature at the start of every image.
+<a href=#57 id=57 data-nosnippet>57</a>    </span><span class="kw">pub const </span>SIGNATURE: [<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <span class="number">4</span>] = <a href="_decode.rs.html#9">SIGNATURE</a>;
+<a href=#58 id=58 data-nosnippet>58</a>
+<a href=#59 id=59 data-nosnippet>59</a>    <span class="doccomment">/// Returns the image extent declared by the header.
+<a href=#60 id=60 data-nosnippet>60</a>    </span><span class="kw">pub const fn </span>extent(bytes: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>]) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="../../../../../geom/metric/extent.rs.html#52">Extent2</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;&gt; {
+<a href=#61 id=61 data-nosnippet>61</a>        <span class="kw">let </span>header = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>_decode::header(bytes)];
+<a href=#62 id=62 data-nosnippet>62</a>        <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>(<a href="../../../../../geom/metric/extent.rs.html#52">Extent2</a>::<a href="../../../../../geom/metric/extent.rs.html#63">new</a>([<a href="#61">header</a>.width <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="#61">header</a>.height <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>]))
+<a href=#63 id=63 data-nosnippet>63</a>    }
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="doccomment">/// Returns the metadata of the pixels produced by [`Qoi::decode_u8`].
+<a href=#65 id=65 data-nosnippet>65</a>    </span><span class="kw">pub const fn </span>info(bytes: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>]) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="../../info.rs.html#14-20">ImageInfo</a>&gt; {
+<a href=#66 id=66 data-nosnippet>66</a>        <span class="kw">let </span>header = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>_decode::header(bytes)];
+<a href=#67 id=67 data-nosnippet>67</a>        <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>(<a href="../../info.rs.html#14-20">ImageInfo</a> {
+<a href=#68 id=68 data-nosnippet>68</a>            extent: <a href="../../../../../geom/metric/extent.rs.html#52">Extent2</a>::<a href="../../../../../geom/metric/extent.rs.html#63">new</a>([<a href="#66">header</a>.width, <a href="#66">header</a>.height]),
+<a href=#69 id=69 data-nosnippet>69</a>            format: <a href="#66">header</a>.<a href="_decode.rs.html#66-73">format</a>(),
+<a href=#70 id=70 data-nosnippet>70</a>        })
+<a href=#71 id=71 data-nosnippet>71</a>    }
+<a href=#72 id=72 data-nosnippet>72</a>    <span class="doccomment">/// Returns frame metadata for the image. The frame index is always `0`.
+<a href=#73 id=73 data-nosnippet>73</a>    </span><span class="kw">pub const fn </span>frame_info(bytes: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>]) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="../../info.rs.html#29-34">ImageFrameInfo</a>&gt; {
+<a href=#74 id=74 data-nosnippet>74</a>        <span class="kw">let </span>image = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span><span class="self">Self</span>::info(bytes)];
+<a href=#75 id=75 data-nosnippet>75</a>        <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>(<a href="../../info.rs.html#29-34">ImageFrameInfo</a> { <a href="#74">image</a>, index: <span class="number">0 </span>})
+<a href=#76 id=76 data-nosnippet>76</a>    }
+<a href=#77 id=77 data-nosnippet>77</a>    <span class="doccomment">/// Returns the length of the pixels produced by [`Qoi::decode_u8`].
+<a href=#78 id=78 data-nosnippet>78</a>    </span><span class="kw">pub const fn </span>decoded_len_u8(bytes: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>]) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; {
+<a href=#79 id=79 data-nosnippet>79</a>        <span class="kw">let </span>header = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>_decode::header(bytes)];
+<a href=#80 id=80 data-nosnippet>80</a>        <a href="#79">header</a>.<a href="_decode.rs.html#76-82">decoded_len</a>()
+<a href=#81 id=81 data-nosnippet>81</a>    }
+<a href=#82 id=82 data-nosnippet>82</a>}
+<a href=#83 id=83 data-nosnippet>83</a>
+<a href=#84 id=84 data-nosnippet>84</a><span class="doccomment">/// # Decoding
+<a href=#85 id=85 data-nosnippet>85</a></span><span class="kw">impl </span><a href="#51">Qoi</a> {
+<a href=#86 id=86 data-nosnippet>86</a>    <span class="doccomment">/// Decodes an image into the start of `out`.
+<a href=#87 id=87 data-nosnippet>87</a>    ///
+<a href=#88 id=88 data-nosnippet>88</a>    /// Returns the decoded image extent and channel count.
+<a href=#89 id=89 data-nosnippet>89</a>    /// The samples are stored by rows from the top.
+<a href=#90 id=90 data-nosnippet>90</a>    ///
+<a href=#91 id=91 data-nosnippet>91</a>    /// # Errors
+<a href=#92 id=92 data-nosnippet>92</a>    /// Returns an [`ImageError`][crate::ImageError] if the image is invalid or
+<a href=#93 id=93 data-nosnippet>93</a>    /// incomplete, or if `out` is shorter than
+<a href=#94 id=94 data-nosnippet>94</a>    /// [`decoded_len_u8`][Qoi::decoded_len_u8] bytes.
+<a href=#95 id=95 data-nosnippet>95</a>    /// Bytes after the end marker are ignored.
+<a href=#96 id=96 data-nosnippet>96</a>    </span><span class="kw">pub const fn </span>decode_u8(bytes: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>], out: <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>]) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;(<a href="../../../../../geom/metric/extent.rs.html#52">Extent2</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, <a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>)&gt; {
+<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">let </span>header = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>_decode::decode(bytes, out)];
+<a href=#98 id=98 data-nosnippet>98</a>        <span class="kw">let </span>extent = <a href="../../../../../geom/metric/extent.rs.html#52">Extent2</a>::<a href="../../../../../geom/metric/extent.rs.html#63">new</a>([<a href="#97">header</a>.width <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="#97">header</a>.height <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>]);
+<a href=#99 id=99 data-nosnippet>99</a>        <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>((<a href="#98">extent</a>, <a href="#97">header</a>.channels))
+<a href=#100 id=100 data-nosnippet>100</a>    }
+<a href=#101 id=101 data-nosnippet>101</a>
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="doccomment">/// Returns the length of the buffer needed by [`Qoi::decode_rgba8`].
+<a href=#103 id=103 data-nosnippet>103</a>    </span><span class="kw">pub const fn </span>decode_rgba8_buffer_len(bytes: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>]) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; {
+<a href=#104 id=104 data-nosnippet>104</a>        <span class="kw">let </span>header = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>_decode::header(bytes)];
+<a href=#105 id=105 data-nosnippet>105</a>        rgba::<a href="../rgba.rs.html#147-155">rgba8_len</a>(<a href="#104">header</a>.width <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="#104">header</a>.height <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)
+<a href=#106 id=106 data-nosnippet>106</a>    }
+<a href=#107 id=107 data-nosnippet>107</a>
+<a href=#108 id=108 data-nosnippet>108</a>    <span class="doccomment">/// Decodes an image into RGBA with 8-bit samples, at the start of `out`.
+<a href=#109 id=109 data-nosnippet>109</a>    ///
+<a href=#110 id=110 data-nosnippet>110</a>    /// Returns the image extent. Images without alpha are opaque.
+<a href=#111 id=111 data-nosnippet>111</a>    /// Linear samples are kept linear.
+<a href=#112 id=112 data-nosnippet>112</a>    ///
+<a href=#113 id=113 data-nosnippet>113</a>    /// # Errors
+<a href=#114 id=114 data-nosnippet>114</a>    /// Like [`decode_u8`][Qoi::decode_u8], with a buffer of
+<a href=#115 id=115 data-nosnippet>115</a>    /// [`decode_rgba8_buffer_len`][Qoi::decode_rgba8_buffer_len] bytes.
+<a href=#116 id=116 data-nosnippet>116</a>    </span><span class="kw">pub const fn </span>decode_rgba8(bytes: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>], out: <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>]) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="../../../../../geom/metric/extent.rs.html#52">Extent2</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;&gt; {
+<a href=#117 id=117 data-nosnippet>117</a>        <span class="kw">let </span>needed = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span><span class="self">Self</span>::decode_rgba8_buffer_len(bytes)];
+<a href=#118 id=118 data-nosnippet>118</a>        <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>rgba::check_len(out, needed)];
+<a href=#119 id=119 data-nosnippet>119</a>        <span class="kw">let </span>header = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>_decode::decode(bytes, out)];
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="kw">let </span>(width, height) = (<a href="#119">header</a>.width <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="#119">header</a>.height <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>);
+<a href=#121 id=121 data-nosnippet>121</a>        <span class="kw">if </span><a href="#119">header</a>.channels == <span class="number">3 </span>{
+<a href=#122 id=122 data-nosnippet>122</a>            rgba::<a href="../rgba.rs.html#165-175">to_rgba8</a>(<a href="#116">out</a>, <a href="#120">width</a> * <a href="#120">height</a>, Pixels::<a href="../rgba.rs.html#18">Rgb</a> { max: <span class="number">255</span>, key: <a class="prelude-val" href="../../../../../../../devela/all/enum.Option.html">None</a> });
+<a href=#123 id=123 data-nosnippet>123</a>        }
+<a href=#124 id=124 data-nosnippet>124</a>        <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>(<a href="../../../../../geom/metric/extent.rs.html#52">Extent2</a>::<a href="../../../../../geom/metric/extent.rs.html#63">new</a>([<a href="#120">width</a>, <a href="#120">height</a>]))
+<a href=#125 id=125 data-nosnippet>125</a>    }
+<a href=#126 id=126 data-nosnippet>126</a>}
+<a href=#127 id=127 data-nosnippet>127</a>
+<a href=#128 id=128 data-nosnippet>128</a><span class="doccomment">/// # Encoding
+<a href=#129 id=129 data-nosnippet>129</a></span><span class="attr">#[rustfmt::skip]
+<a href=#130 id=130 data-nosnippet>130</a></span><span class="kw">impl </span><a href="#51">Qoi</a> {
+<a href=#131 id=131 data-nosnippet>131</a>    <span class="doccomment">/// Returns the longest possible encoding of an image of the given format:
+<a href=#132 id=132 data-nosnippet>132</a>    /// `RGB8`, `RGBA8`, `RGB_LIN8` or `RGBA_LIN8`.
+<a href=#133 id=133 data-nosnippet>133</a>    </span><span class="kw">pub const fn </span>max_encoded_len(width: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, height: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, format: <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>)
+<a href=#134 id=134 data-nosnippet>134</a>        -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; {
+<a href=#135 id=135 data-nosnippet>135</a>        <span class="kw">let </span>(channels, linear) = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span><span class="self">Self</span>::channels(format)];
+<a href=#136 id=136 data-nosnippet>136</a>        <span class="kw">let </span>header = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>_encode::new_header(width, height, channels, linear)];
+<a href=#137 id=137 data-nosnippet>137</a>        _encode::<a href="_encode.rs.html#30-38">max_len</a>(<a href="#136">header</a>)
+<a href=#138 id=138 data-nosnippet>138</a>    }
+<a href=#139 id=139 data-nosnippet>139</a>
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="doccomment">/// Encodes interleaved samples into `out`, returning the number of bytes written.
+<a href=#141 id=141 data-nosnippet>141</a>    ///
+<a href=#142 id=142 data-nosnippet>142</a>    /// The `format` is `RGB8`, `RGBA8`, `RGB_LIN8` or `RGBA_LIN8`.
+<a href=#143 id=143 data-nosnippet>143</a>    ///
+<a href=#144 id=144 data-nosnippet>144</a>    /// # Errors
+<a href=#145 id=145 data-nosnippet>145</a>    /// Returns an [`ImageError`][crate::ImageError] if a dimension is zero,
+<a href=#146 id=146 data-nosnippet>146</a>    /// the format is another one, `pixels` doesn't have the length of the image,
+<a href=#147 id=147 data-nosnippet>147</a>    /// or `out` is too short.
+<a href=#148 id=148 data-nosnippet>148</a>    </span><span class="kw">pub const fn </span>encode(pixels: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>], width: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, height: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, format: <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>,
+<a href=#149 id=149 data-nosnippet>149</a>        out: <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>]) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; {
+<a href=#150 id=150 data-nosnippet>150</a>        <span class="kw">let </span>(channels, linear) = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span><span class="self">Self</span>::channels(format)];
+<a href=#151 id=151 data-nosnippet>151</a>        <span class="kw">let </span>header = <a href="../../../../../boot/base/code/result/unwrap.rs.html#116-990">unwrap!</a>[ok<span class="question-mark">? </span>_encode::new_header(width, height, channels, linear)];
+<a href=#152 id=152 data-nosnippet>152</a>        _encode::<a href="_encode.rs.html#41-47">encode</a>(<a href="#151">header</a>, <a href="#148">pixels</a>, <a href="#149">out</a>)
+<a href=#153 id=153 data-nosnippet>153</a>    }
+<a href=#154 id=154 data-nosnippet>154</a>    <span class="doccomment">/// Encodes interleaved sRGB samples, returning the number of bytes written.
+<a href=#155 id=155 data-nosnippet>155</a>    ///
+<a href=#156 id=156 data-nosnippet>156</a>    /// # Errors
+<a href=#157 id=157 data-nosnippet>157</a>    /// Like [`encode`][Qoi::encode], with `width * height * 3` bytes of `pixels`.
+<a href=#158 id=158 data-nosnippet>158</a>    </span><span class="kw">pub const fn </span>encode_rgb8(pixels: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>], width: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, height: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, out: <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>])
+<a href=#159 id=159 data-nosnippet>159</a>        -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; {
+<a href=#160 id=160 data-nosnippet>160</a>        <span class="self">Self</span>::<a href="#148-153">encode</a>(<a href="#158">pixels</a>, <a href="#158">width</a>, <a href="#158">height</a>, <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>::<a href="../../raster/format/impl_const.rs.html#47">RGB8</a>, <a href="#158">out</a>)
+<a href=#161 id=161 data-nosnippet>161</a>    }
+<a href=#162 id=162 data-nosnippet>162</a>    <span class="doccomment">/// Encodes interleaved sRGB samples with straight alpha,
+<a href=#163 id=163 data-nosnippet>163</a>    /// returning the number of bytes written.
+<a href=#164 id=164 data-nosnippet>164</a>    ///
+<a href=#165 id=165 data-nosnippet>165</a>    /// # Errors
+<a href=#166 id=166 data-nosnippet>166</a>    /// Like [`encode`][Qoi::encode], with `width * height * 4` bytes of `pixels`.
+<a href=#167 id=167 data-nosnippet>167</a>    </span><span class="kw">pub const fn </span>encode_rgba8(pixels: <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>], width: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, height: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, out: <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>])
+<a href=#168 id=168 data-nosnippet>168</a>        -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; {
+<a href=#169 id=169 data-nosnippet>169</a>        <span class="self">Self</span>::<a href="#148-153">encode</a>(<a href="#167">pixels</a>, <a href="#167">width</a>, <a href="#167">height</a>, <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>::<a href="../../raster/format/impl_const.rs.html#49">RGBA8</a>, <a href="#167">out</a>)
+<a href=#170 id=170 data-nosnippet>170</a>    }
+<a href=#171 id=171 data-nosnippet>171</a>
+<a href=#172 id=172 data-nosnippet>172</a>    <span class="doccomment">/// Returns the channels of an encodable format, and whether it's linear.
+<a href=#173 id=173 data-nosnippet>173</a>    </span><span class="kw">const fn </span>channels(format: <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>) -&gt; <a href="../../error.rs.html#13">ImageResult</a>&lt;(<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>, <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)&gt; {
+<a href=#174 id=174 data-nosnippet>174</a>        <span class="kw">match </span><a href="#173">format</a> {
+<a href=#175 id=175 data-nosnippet>175</a>            <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>::<a href="../../raster/format/impl_const.rs.html#47">RGB8</a> =&gt; <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>((<span class="number">3</span>, <span class="bool-val">false</span>)),
+<a href=#176 id=176 data-nosnippet>176</a>            <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>::<a href="../../raster/format/impl_const.rs.html#49">RGBA8</a> =&gt; <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>((<span class="number">4</span>, <span class="bool-val">false</span>)),
+<a href=#177 id=177 data-nosnippet>177</a>            <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>::<a href="../../raster/format/impl_const.rs.html#54">RGB_LIN8</a> =&gt; <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>((<span class="number">3</span>, <span class="bool-val">true</span>)),
+<a href=#178 id=178 data-nosnippet>178</a>            <a href="../../raster/format/base.rs.html#18-27">RasterFormat</a>::<a href="../../raster/format/impl_const.rs.html#56-57">RGBA_LIN8</a> =&gt; <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Ok</a>((<span class="number">4</span>, <span class="bool-val">true</span>)),
+<a href=#179 id=179 data-nosnippet>179</a>            <span class="kw">_ </span>=&gt; <a class="prelude-val" href="../../../../../../../devela/all/enum.Result.html">Err</a>(<a href="../../error.rs.html#39">InvalidPixel</a>),
+<a href=#180 id=180 data-nosnippet>180</a>        }
+<a href=#181 id=181 data-nosnippet>181</a>    }
+<a href=#182 id=182 data-nosnippet>182</a>}
+</code></pre></div></section></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["arch_load_128","arch_load_256","arch_store_128","arch_store_256"],"macro":[["arch_kernel",1],["asm",1],["detect_aarch64",1],["detect_x86",1],["global_asm",1]],"struct":["Arch","Wasm","w_v128"]};

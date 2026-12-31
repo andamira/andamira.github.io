@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["code","data","geom","num","sys","text"]};

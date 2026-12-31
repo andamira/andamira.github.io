@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["SpectrumColor","SpectrumKey"],"macro":[["spectrum_main",1]],"mod":["emu"],"struct":["ComputerSpectrum48","SpectrumAttrCanvas","SpectrumAttribute","SpectrumKeys","SpectrumPixelCanvas","SpectrumUlaOut"]};

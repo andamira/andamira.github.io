@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["MidiMessage","MidiSysEx","MidiSysExId"],"struct":["MidiDecoder","MidiSysExRef"]};

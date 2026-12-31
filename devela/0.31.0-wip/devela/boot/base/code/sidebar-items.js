@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ReprMode"],"macro":[["impl_trait",1],["is",1],["lets",1],["punroll",1],["sf",1],["unwrap",1],["whilst",1]],"struct":["Mismatch"],"trait":["ConstInit"],"type":["OptRes"]};

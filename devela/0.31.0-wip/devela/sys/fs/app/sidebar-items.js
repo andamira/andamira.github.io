@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["AppInfo","AppPathsApple","AppPathsUnix","AppPathsWindows","AppPathsXdg"],"trait":["AppPaths"],"type":["AppPathsNative"]};

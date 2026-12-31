@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ClipboardArboardError"],"struct":["ClipboardArboard","CpalHost","CpalStream","GilrsBackend","MidirInput","MidirOutput","Sdl3Backend","TermCrossterm","TermCrosstermRestore"]};

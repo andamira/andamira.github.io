@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="⬡ 🕘 A host that can wait for one event or an absolute deadline."><title>RunWait in devela::all_::_run - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="devela" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (528ecff3e 2026-12-30)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><script>
+  document.addEventListener("DOMContentLoaded", async function() {
+    // Ensure this script runs only once per page load
+    if (window.scriptLoaderInitialized) return;
+    window.scriptLoaderInitialized = true;
+
+    // console.log("Loaded: src/_doc/header.html:"); // DEBUG
+
+    /* settings */
+
+    const crateConfigs = {
+      "devela": {
+        katex: ["/all", "/all_", "/media/visual/color", "/num", "/phys"],
+        katexChem: ["/all/","/all_", "/phys/"]
+      },
+    };
+
+    // Find which crate this page belongs to
+    let currentCrate = null;
+    let relativePath = null;
+    for (const crateName of Object.keys(crateConfigs)) {
+      // Find the LAST occurrence of the crate name in the path
+      const lastCrateIndex = window.location.pathname.lastIndexOf(`/${crateName}/`);
+      if (lastCrateIndex !== -1) {
+        currentCrate = crateName;
+        // Extract everything after the last occurence of the crate name
+        relativePath = window.location.pathname.slice(lastCrateIndex + crateName.length + 1);
+        break;
+      }
+    }
+    if (!currentCrate) return; // Not a known crate
+    const config = crateConfigs[currentCrate];
+
+    /* load resources */
+
+    try {
+      if (config.katex && config.katex.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatex().catch(handleMathError);
+      // } else {
+      //   console.log("Not loading KaTeX for:", relativePath); // DEBUG
+      }
+      if (config.katexChem && config.katexChem.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatexChem().catch(handleMathError);
+      }
+    } catch (error) {
+      handleMathError(error);
+    }
+
+    /* resource loading functions */
+
+    // INFO: https://katex.org/docs/browser.html#starter-template
+    // INFO: https://github.com/KaTeX/KaTeX/tree/main/contrib/copy-tex
+    async function loadKatex() {
+      console.log("Loading KaTeX for:", relativePath);
+
+      // Load CSS, and scripts sequentially
+      const katexCSS = document.createElement("link");
+      katexCSS.rel = "stylesheet";
+      katexCSS.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"; // ↓ !=
+      katexCSS.integrity = "sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG";
+      katexCSS.crossOrigin = "anonymous";
+      document.head.appendChild(katexCSS);
+
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js",
+        integrity: "sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" // !=
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js",
+        integrity: "sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" // ==
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/copy-tex.min.js",
+        integrity: "sha384-Pe2JWbaShhSRT0SESJ9XLPeAsi4yrNi7r/CiH0Coq7giBjK5a6Ae7XcybE8rNlQP" // ==
+      });
+
+      // Initialize KaTeX
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "$$", right: "$$", display: true},
+          {left: "$", right: "$", display: false},
+          {left: "\\(", right: "\\)", display: false},
+          {left: "\\[", right: "\\]", display: true}
+        ],
+        trust: (context) => context.command === "\\href"
+      });
+      // Add custom styles: https://katex.org/docs/issues.html#css-customization
+      const katexStyle = document.createElement("style");
+      katexStyle.textContent = `
+        .katex-display { overflow: hidden; }
+        .docblock p { overflow-y: hidden; }
+      `;
+      document.head.appendChild(katexStyle);
+    }
+
+    // INFO: https://github.com/KaTeX/KaTeX/blob/main/contrib/mhchem/README.md
+    async function loadKatexChem() {
+      console.log("Loading KaTeX MhChem plugin for:", relativePath);
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/mhchem.min.js",
+        integrity: "sha384-fB8BH//9nBzROkMUsu/Dr35jWHIbnKesUo9rW0hfEgw8mZGnkAyBAjKX9F98OVuo" // ==
+      });
+    }
+
+    /* helper functions */
+
+    function loadScript(config) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = config.src;
+        if (config.integrity) {
+          script.integrity = config.integrity;
+          script.crossOrigin = "anonymous";
+        }
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Failed to load script: ${config.src}`));
+        document.head.appendChild(script);
+      });
+    }
+    function handleMathError(error) {
+      console.error("Math rendering error:", error);
+    }
+  });
+</script>
+
+<style>
+/* hidden doctest helpers */
+.docblock .devela-hide-next,
+.docblock .devela-hide-next + * { display: none !important; }
+.docblock .example-wrap:has(> pre.rust-example-rendered > code:empty) { display: none; }
+
+/* doc metadata */
+.docblock > p:has(> sup._doc_meta) {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.4rem 0.3rem 0 0.3rem;
+  background-color: var(--code-block-background-color);
+  background-color: color-mix(in srgb,
+    var(--code-block-background-color) 50%, var(--main-background-color));
+}
+/* A metadata row with another metadata row later is not the last row. */
+.docblock > p:has(> sup._doc_meta):has(~ p > sup._doc_meta) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+/* A metadata row with another metadata row before it is not the first row. */
+.docblock > p:has(> sup._doc_meta) ~ p:has(> sup._doc_meta) {
+  padding-top: 0;
+}
+</style>
+
+<style>
+.suite-wip-banner { box-sizing:border-box; display:flex; flex-wrap:wrap;
+  justify-content:center; align-items:baseline; gap:.2rem .55rem;
+  width:100%; margin:0 0 1rem; padding:.3rem .65rem;
+  border:1px solid var(--border-color); border-radius:4px;
+  background:var(--main-background-color); color:var(--main-color);
+  font-size:.75rem; line-height:1.4; }
+.suite-wip-banner > * { white-space:nowrap; }
+.suite-wip-banner > * + *::before { content:"·"; margin-right:.55rem; opacity:.45; }
+.suite-wip-banner a { color:inherit; text-decoration:none; }
+.suite-wip-banner a:hover { text-decoration:underline; }
+.suite-wip-banner .wip { font-weight:700; letter-spacing:.08em; }
+.suite-wip-banner code { font-size:inherit; }
+@media(max-width:700px){ .suite-wip-banner { justify-content:flex-start; font-size:.72rem; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const main = document.querySelector("main");
+    if (!main || main.querySelector(".suite-wip-banner")) return;
+    const banner = document.createElement("aside");
+    banner.className = "suite-wip-banner";
+    banner.setAttribute("aria-label", "WIP documentation build");
+    banner.innerHTML =
+        '<a class="wip" href="/">WIP</a>' +
+        '<a href="https://andamira.github.io/devela/wip/devela/">devela 0.31.0-wip</a>' +
+        '<span>MSRV 1.100.0</span>' +
+        '<span>built 2026-12-31</span>' +
+        '<span>source <a href="https://github.com/andamira/devela/commit/68d4df8cefa30ef647cafa543d854f341e539a7e">' +
+        '<code>68d4df8c+dirty</code></a></span>';
+    main.prepend(banner);
+});
+</script>
+
+</head><body class="rustdoc trait"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">RunWait</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../devela/index.html">devela</a><span class="version">0.31.0-wip</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">RunWait</a></h2><h3><a href="#required-associated-types">Required Associated Types</a></h3><ul class="block"><li><a href="#associatedtype.Error" title="Error">Error</a></li><li><a href="#associatedtype.Event" title="Event">Event</a></li><li><a href="#associatedtype.Source" title="Source">Source</a></li></ul><h3><a href="#required-methods">Required Methods</a></h3><ul class="block"><li><a href="#tymethod.wait_config" title="wait_config">wait_config</a></li><li><a href="#tymethod.wait_event_until" title="wait_event_until">wait_event_until</a></li></ul><h3><a href="#provided-methods">Provided Methods</a></h3><ul class="block"><li><a href="#method.deadline_after" title="deadline_after">deadline_after</a></li><li><a href="#method.wait_event_for" title="wait_event_for">wait_event_for</a></li><li><a href="#method.wait_now" title="wait_now">wait_now</a></li></ul><h3><a href="#dyn-compatibility">Dyn Compatibility</a></h3><h3><a href="#foreign-impls">Implementations on Foreign Types</a></h3><ul class="block"><li><a href="#impl-RunWait%3CP%3E-for-%26mut+W" title="&#38;mut W">&#38;mut W</a></li></ul><h3><a href="#implementors">Implementors</a></h3></section><div id="rustdoc-modnav"><h2><a href="index.html">In devela::<wbr>all_<wbr>::<wbr>_<wbr>run</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">devela</a>::<wbr><a href="../index.html">all_</a>::<wbr><a href="index.html">_run</a></div><h1>Trait <span class="trait">RunWait</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/devela/run/time/wait.rs.html#19-64">Source</a> </span></div><pre class="rust item-decl"><code>pub trait RunWait&lt;P: <a class="trait" href="../../all/trait.TimePoint.html" title="trait devela::all::TimePoint">TimePoint</a>&gt; {
+    type <a href="#associatedtype.Source" class="associatedtype">Source</a>: <a class="trait" href="../../all/trait.TimeSourceCfg.html" title="trait devela::all::TimeSourceCfg">TimeSourceCfg</a>&lt;P&gt;;
+    type <a href="#associatedtype.Event" class="associatedtype">Event</a>;
+    type <a href="#associatedtype.Error" class="associatedtype">Error</a>;
+
+    // Required methods
+    fn <a href="#tymethod.wait_config" class="fn">wait_config</a>(&amp;self) -&gt; &lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Source" title="type devela::run::RunWait::Source">Source</a> as <a class="trait" href="../../all/trait.TimeSourceCfg.html" title="trait devela::all::TimeSourceCfg">TimeSourceCfg</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../all/trait.TimeSourceCfg.html#associatedtype.Config" title="type devela::all::TimeSourceCfg::Config">Config</a>;
+<span class="item-spacer"></span>    fn <a href="#tymethod.wait_event_until" class="fn">wait_event_until</a>(
+        &amp;mut self,
+        deadline: <a class="enum" href="../../all/enum.TimeDeadline.html" title="enum devela::all::TimeDeadline">TimeDeadline</a>&lt;P&gt;,
+    ) -&gt; <a class="enum" href="../../all/enum.Result.html" title="enum devela::all::Result">Result</a>&lt;<a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Event" title="type devela::run::RunWait::Event">Event</a>&gt;, Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Error" title="type devela::run::RunWait::Error">Error</a>&gt; <span tabindex=0 class="tooltip" data-notable-ty="Result&lt;Option&lt;Self::Event&gt;, Self::Error&gt;">ⓘ</span>;
+
+    // Provided methods
+    fn <a href="#method.wait_now" class="fn">wait_now</a>(&amp;self) -&gt; P { ... }
+<span class="item-spacer"></span>    fn <a href="#method.deadline_after" class="fn">deadline_after</a>(&amp;self, span: P::<a class="associatedtype" href="../../all/trait.TimePoint.html#associatedtype.Elapsed" title="type devela::all::TimePoint::Elapsed">Elapsed</a>) -&gt; <a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;<a class="enum" href="../../all/enum.TimeDeadline.html" title="enum devela::all::TimeDeadline">TimeDeadline</a>&lt;P&gt;&gt; <span tabindex=0 class="tooltip" data-notable-ty="Option&lt;TimeDeadline&lt;P&gt;&gt;">ⓘ</span>
+       <span class="where">where P: <a class="trait" href="../../all/trait.TimeAdvance.html" title="trait devela::all::TimeAdvance">TimeAdvance</a></span> { ... }
+<span class="item-spacer"></span>    fn <a href="#method.wait_event_for" class="fn">wait_event_for</a>(
+        &amp;mut self,
+        span: P::<a class="associatedtype" href="../../all/trait.TimePoint.html#associatedtype.Elapsed" title="type devela::all::TimePoint::Elapsed">Elapsed</a>,
+    ) -&gt; <a class="enum" href="../../all/enum.Result.html" title="enum devela::all::Result">Result</a>&lt;<a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Event" title="type devela::run::RunWait::Event">Event</a>&gt;, <a class="enum" href="../../all/enum.RunWaitError.html" title="enum devela::all::RunWaitError">RunWaitError</a>&lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Error" title="type devela::run::RunWait::Error">Error</a>&gt;&gt; <span tabindex=0 class="tooltip" data-notable-ty="Result&lt;Option&lt;Self::Event&gt;, RunWaitError&lt;Self::Error&gt;&gt;">ⓘ</span>
+       <span class="where">where P: <a class="trait" href="../../all/trait.TimeAdvance.html" title="trait devela::all::TimeAdvance">TimeAdvance</a></span> { ... }
+}</code></pre><span class="item-info"><div class="stab portability">Available on <strong>crate features <code>run</code> and <code>time</code></strong> only.</div></span><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p><span class='stab portability' title='Runtime'>⬡</span> <span class='stab portability' title='Time'>🕘</span>
+A host that can wait for one event or an absolute deadline.</p>
+<p><sup class='_doc_meta _doc_location' title='location in `devela`'>📍 <a href="https://andamira.github.io/devela/wip/devela/run/time"><code>run/time</code></a>::<a href="https://andamira.github.io/devela/wip/devela/run/time/trait.RunWait.html"><code>RunWait</code></a></sup></p>
+<p>Prefer <a href="../../run/trait.RunWait.html#method.deadline_after" title="method devela::run::RunWait::deadline_after"><code>deadline_after</code></a> when composing waits.
+A raw <a href="../../all/enum.TimeDeadline.html#variant.At" title="variant devela::all::TimeDeadline::At"><code>TimeDeadline::At</code></a> must use the same source, configuration, origin
+and units as this host. Two <code>u64</code> clocks can disagree even in nanoseconds.
+For example, a process-relative point cannot be passed as a Linux
+monotonic timestamp. Use a monotonic timeline for real waits.</p>
+<p>Independent of <a href="../../run/trait.RunBackend.html" title="trait devela::run::RunBackend"><code>RunBackend</code></a>. Callback-driven hosts
+can schedule a <a href="../../all/enum.TimeDeadline.html" title="enum devela::all_::_phys::TimeDeadline"><code>TimeDeadline</code></a> without blocking or implementing this trait.</p>
+</div></details><h2 id="required-associated-types" class="section-header">Required Associated Types<a href="#required-associated-types" class="anchor">§</a></h2><div class="methods"><details class="toggle" open><summary><section id="associatedtype.Source" class="method"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#21">Source</a><h4 class="code-header">type <a href="#associatedtype.Source" class="associatedtype">Source</a>: <a class="trait" href="../../all/trait.TimeSourceCfg.html" title="trait devela::all::TimeSourceCfg">TimeSourceCfg</a>&lt;P&gt;</h4></section></summary><div class="docblock"><p>The timeline against which this host interprets points.</p>
+</div></details><details class="toggle" open><summary><section id="associatedtype.Event" class="method"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#23">Source</a><h4 class="code-header">type <a href="#associatedtype.Event" class="associatedtype">Event</a></h4></section></summary><div class="docblock"><p>The event delivered by this host.</p>
+</div></details><details class="toggle" open><summary><section id="associatedtype.Error" class="method"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#25">Source</a><h4 class="code-header">type <a href="#associatedtype.Error" class="associatedtype">Error</a></h4></section></summary><div class="docblock"><p>The failure reported by this host.</p>
+</div></details></div><h2 id="required-methods" class="section-header">Required Methods<a href="#required-methods" class="anchor">§</a></h2><div class="methods"><details class="toggle method-toggle" open><summary><section id="tymethod.wait_config" class="method"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#28">Source</a><h4 class="code-header">fn <a href="#tymethod.wait_config" class="fn">wait_config</a>(&amp;self) -&gt; &lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Source" title="type devela::run::RunWait::Source">Source</a> as <a class="trait" href="../../all/trait.TimeSourceCfg.html" title="trait devela::all::TimeSourceCfg">TimeSourceCfg</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../all/trait.TimeSourceCfg.html#associatedtype.Config" title="type devela::all::TimeSourceCfg::Config">Config</a></h4></section></summary><div class="docblock"><p>Selects the host’s clock. Fixed sources return <code>()</code>.</p>
+</div></details><details class="toggle method-toggle" open><summary><section id="tymethod.wait_event_until" class="method"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#33-36">Source</a><h4 class="code-header">fn <a href="#tymethod.wait_event_until" class="fn">wait_event_until</a>(
+    &amp;mut self,
+    deadline: <a class="enum" href="../../all/enum.TimeDeadline.html" title="enum devela::all::TimeDeadline">TimeDeadline</a>&lt;P&gt;,
+) -&gt; <a class="enum" href="../../all/enum.Result.html" title="enum devela::all::Result">Result</a>&lt;<a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Event" title="type devela::run::RunWait::Event">Event</a>&gt;, Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Error" title="type devela::run::RunWait::Error">Error</a>&gt; <span tabindex=0 class="tooltip" data-notable-ty="Result&lt;Option&lt;Self::Event&gt;, Self::Error&gt;">ⓘ</span></h4></section></summary><div class="docblock"><p>Returns an event as soon as available, <code>None</code> only when due, and
+failures (including disconnects) as errors. A due deadline may leave
+events queued. Preserve the deadline across retries and internal events.</p>
+</div></details></div><h2 id="provided-methods" class="section-header">Provided Methods<a href="#provided-methods" class="anchor">§</a></h2><div class="methods"><details class="toggle method-toggle" open><summary><section id="method.wait_now" class="method"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#40-42">Source</a><h4 class="code-header">fn <a href="#method.wait_now" class="fn">wait_now</a>(&amp;self) -&gt; P</h4></section></summary><div class="docblock"><p>Samples the timeline used by this wait. Share one sample across
+simulation and presentation when computing their next deadlines.</p>
+</div></details><details class="toggle method-toggle" open><summary><section id="method.deadline_after" class="method"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#45-50">Source</a><h4 class="code-header">fn <a href="#method.deadline_after" class="fn">deadline_after</a>(&amp;self, span: P::<a class="associatedtype" href="../../all/trait.TimePoint.html#associatedtype.Elapsed" title="type devela::all::TimePoint::Elapsed">Elapsed</a>) -&gt; <a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;<a class="enum" href="../../all/enum.TimeDeadline.html" title="enum devela::all::TimeDeadline">TimeDeadline</a>&lt;P&gt;&gt; <span tabindex=0 class="tooltip" data-notable-ty="Option&lt;TimeDeadline&lt;P&gt;&gt;">ⓘ</span><div class="where">where
+    P: <a class="trait" href="../../all/trait.TimeAdvance.html" title="trait devela::all::TimeAdvance">TimeAdvance</a>,</div></h4></section></summary><div class="docblock"><p>Samples this host once. Returns <code>None</code> if the deadline cannot be represented.</p>
+</div></details><details class="toggle method-toggle" open><summary><section id="method.wait_event_for" class="method"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#54-63">Source</a><h4 class="code-header">fn <a href="#method.wait_event_for" class="fn">wait_event_for</a>(
+    &amp;mut self,
+    span: P::<a class="associatedtype" href="../../all/trait.TimePoint.html#associatedtype.Elapsed" title="type devela::all::TimePoint::Elapsed">Elapsed</a>,
+) -&gt; <a class="enum" href="../../all/enum.Result.html" title="enum devela::all::Result">Result</a>&lt;<a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Event" title="type devela::run::RunWait::Event">Event</a>&gt;, <a class="enum" href="../../all/enum.RunWaitError.html" title="enum devela::all::RunWaitError">RunWaitError</a>&lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Error" title="type devela::run::RunWait::Error">Error</a>&gt;&gt; <span tabindex=0 class="tooltip" data-notable-ty="Result&lt;Option&lt;Self::Event&gt;, RunWaitError&lt;Self::Error&gt;&gt;">ⓘ</span><div class="where">where
+    P: <a class="trait" href="../../all/trait.TimeAdvance.html" title="trait devela::all::TimeAdvance">TimeAdvance</a>,</div></h4></section></summary><div class="docblock"><p>Waits for up to one span in this timeline’s units.
+Zero is immediately due and may leave input queued. Use polling to drain it.</p>
+</div></details></div><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait <b>is</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="foreign-impls" class="section-header">Implementations on Foreign Types<a href="#foreign-impls" class="anchor">§</a></h2><details class="toggle implementors-toggle"><summary><section id="impl-RunWait%3CP%3E-for-%26mut+W" class="impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#98">Source</a><a href="#impl-RunWait%3CP%3E-for-%26mut+W" class="anchor">§</a><h3 class="code-header">impl&lt;P: <a class="trait" href="../../all/trait.TimePoint.html" title="trait devela::all::TimePoint">TimePoint</a>, W: <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt; + ?<a class="trait" href="../../all/trait.Sized.html" title="trait devela::all::Sized">Sized</a>&gt; <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt; for <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;mut W</a></h3></section></summary><div class="impl-items"><section id="associatedtype.Source-1" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#98">Source</a><a href="#associatedtype.Source-1" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Source" class="associatedtype">Source</a> = &lt;W as <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Source" title="type devela::run::RunWait::Source">Source</a></h4></section><section id="associatedtype.Event-1" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#98">Source</a><a href="#associatedtype.Event-1" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Event" class="associatedtype">Event</a> = &lt;W as <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Event" title="type devela::run::RunWait::Event">Event</a></h4></section><section id="associatedtype.Error-1" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#98">Source</a><a href="#associatedtype.Error-1" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Error" class="associatedtype">Error</a> = &lt;W as <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Error" title="type devela::run::RunWait::Error">Error</a></h4></section><section id="method.wait_config" class="method trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#98">Source</a><a href="#method.wait_config" class="anchor">§</a><h4 class="code-header">fn <a href="#tymethod.wait_config" class="fn">wait_config</a>(&amp;self) -&gt; &lt;W::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Source" title="type devela::run::RunWait::Source">Source</a> as <a class="trait" href="../../all/trait.TimeSourceCfg.html" title="trait devela::all::TimeSourceCfg">TimeSourceCfg</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../all/trait.TimeSourceCfg.html#associatedtype.Config" title="type devela::all::TimeSourceCfg::Config">Config</a></h4></section><section id="method.wait_now-1" class="method trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#98">Source</a><a href="#method.wait_now-1" class="anchor">§</a><h4 class="code-header">fn <a href="#method.wait_now" class="fn">wait_now</a>(&amp;self) -&gt; P</h4></section><section id="method.wait_event_until" class="method trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#98">Source</a><a href="#method.wait_event_until" class="anchor">§</a><h4 class="code-header">fn <a href="#tymethod.wait_event_until" class="fn">wait_event_until</a>(
+    &amp;mut self,
+    deadline: <a class="enum" href="../../all/enum.TimeDeadline.html" title="enum devela::all::TimeDeadline">TimeDeadline</a>&lt;P&gt;,
+) -&gt; <a class="enum" href="../../all/enum.Result.html" title="enum devela::all::Result">Result</a>&lt;<a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Event" title="type devela::run::RunWait::Event">Event</a>&gt;, Self::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Error" title="type devela::run::RunWait::Error">Error</a>&gt; <span tabindex=0 class="tooltip" data-notable-ty="Result&lt;Option&lt;Self::Event&gt;, Self::Error&gt;">ⓘ</span></h4></section></div></details><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"><div class="negative-marker"></div><details class="toggle implementors-toggle"><summary><section id="impl-RunWait%3CInstant%3E-for-TermLinux" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/backend/linux/poll.rs.html#277-293">Source</a><a href="#impl-RunWait%3CInstant%3E-for-TermLinux" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;<a class="struct" href="../../all/struct.SystemInstant.html" title="struct devela::all::SystemInstant">Instant</a>&gt; for <a class="struct" href="../../all/struct.TermLinux.html" title="struct devela::all::TermLinux">TermLinux</a></h3><span class="item-info"><div class="stab portability">Available on <strong>crate features <code>linux</code> and <code>term</code></strong> only.</div></span></section></summary><div class="impl-items"><section id="associatedtype.Source-2" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/backend/linux/poll.rs.html#278">Source</a><a href="#associatedtype.Source-2" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Source" class="associatedtype">Source</a> = <a class="struct" href="../../all/struct.SystemInstant.html" title="struct devela::all::SystemInstant">Instant</a></h4></section><section id="associatedtype.Event-2" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/backend/linux/poll.rs.html#279">Source</a><a href="#associatedtype.Event-2" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Event" class="associatedtype">Event</a> = <a class="enum" href="../../all/enum.EventKind.html" title="enum devela::all::EventKind">EventKind</a></h4></section><section id="associatedtype.Error-2" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/backend/linux/poll.rs.html#280">Source</a><a href="#associatedtype.Error-2" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Error" class="associatedtype">Error</a> = <a class="enum" href="../../all/enum.LinuxError.html" title="enum devela::all::LinuxError">LinuxError</a></h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-RunWait%3CInstant%3E-for-XDisplay" class="impl"><a class="src rightside" href="../../../src/devela/sys/device/display/x11/display.rs.html#590-601">Source</a><a href="#impl-RunWait%3CInstant%3E-for-XDisplay" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;<a class="struct" href="../../all/struct.SystemInstant.html" title="struct devela::all::SystemInstant">Instant</a>&gt; for <a class="struct" href="../../all/struct.XDisplay.html" title="struct devela::all::XDisplay">XDisplay</a></h3><span class="item-info"><div class="stab portability">Available on <strong>Linux and Unix and crate feature <code>std</code> and crate feature <code>x11</code></strong> only.</div></span></section></summary><div class="impl-items"><section id="associatedtype.Source-3" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/device/display/x11/display.rs.html#591">Source</a><a href="#associatedtype.Source-3" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Source" class="associatedtype">Source</a> = <a class="struct" href="../../all/struct.SystemInstant.html" title="struct devela::all::SystemInstant">Instant</a></h4></section><section id="associatedtype.Event-3" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/device/display/x11/display.rs.html#592">Source</a><a href="#associatedtype.Event-3" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Event" class="associatedtype">Event</a> = <a class="struct" href="../../struct.Event.html" title="struct devela::Event">Event</a></h4></section><section id="associatedtype.Error-3" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/device/display/x11/display.rs.html#593">Source</a><a href="#associatedtype.Error-3" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Error" class="associatedtype">Error</a> = <a class="enum" href="../../all/enum.XError.html" title="enum devela::all::XError">XError</a></h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-RunWait%3CInstant%3E-for-XFrontend" class="impl"><a class="src rightside" href="../../../src/devela/sys/device/display/x11/runtime/frontend.rs.html#309-320">Source</a><a href="#impl-RunWait%3CInstant%3E-for-XFrontend" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;<a class="struct" href="../../all/struct.SystemInstant.html" title="struct devela::all::SystemInstant">Instant</a>&gt; for <a class="struct" href="../../sys/struct.XFrontend.html" title="struct devela::sys::XFrontend">XFrontend</a></h3><span class="item-info"><div class="stab portability">Available on <strong>Linux and Unix and crate feature <code>std</code> and crate feature <code>x11</code></strong> only.</div></span></section></summary><div class="impl-items"><section id="associatedtype.Source-4" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/device/display/x11/runtime/frontend.rs.html#310">Source</a><a href="#associatedtype.Source-4" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Source" class="associatedtype">Source</a> = <a class="struct" href="../../all/struct.SystemInstant.html" title="struct devela::all::SystemInstant">Instant</a></h4></section><section id="associatedtype.Event-4" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/device/display/x11/runtime/frontend.rs.html#312">Source</a><a href="#associatedtype.Event-4" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Event" class="associatedtype">Event</a> = <a class="struct" href="../../struct.Event.html" title="struct devela::Event">Event</a></h4></section><section id="associatedtype.Error-4" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/device/display/x11/runtime/frontend.rs.html#313">Source</a><a href="#associatedtype.Error-4" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Error" class="associatedtype">Error</a> = <a class="enum" href="../../all/enum.XError.html" title="enum devela::all::XError">XError</a></h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-RunWait%3Cu64%3E-for-TermLinux" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/backend/linux/poll.rs.html#266-274">Source</a><a href="#impl-RunWait%3Cu64%3E-for-TermLinux" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt; for <a class="struct" href="../../all/struct.TermLinux.html" title="struct devela::all::TermLinux">TermLinux</a></h3><span class="item-info"><div class="stab portability">Available on <strong>crate features <code>linux</code> and <code>term</code></strong> only.</div></span></section></summary><div class="impl-items"><section id="associatedtype.Source-5" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/backend/linux/poll.rs.html#267">Source</a><a href="#associatedtype.Source-5" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Source" class="associatedtype">Source</a> = <a class="struct" href="../../all/struct.LinuxInstant.html" title="struct devela::all::LinuxInstant">LinuxInstant</a></h4></section><section id="associatedtype.Event-5" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/backend/linux/poll.rs.html#269">Source</a><a href="#associatedtype.Event-5" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Event" class="associatedtype">Event</a> = <a class="enum" href="../../all/enum.EventKind.html" title="enum devela::all::EventKind">EventKind</a></h4></section><section id="associatedtype.Error-5" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/backend/linux/poll.rs.html#270">Source</a><a href="#associatedtype.Error-5" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Error" class="associatedtype">Error</a> = <a class="enum" href="../../all/enum.LinuxError.html" title="enum devela::all::LinuxError">LinuxError</a></h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-RunWait%3CP%3E-for-Box%3CW%3E" class="impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#100">Source</a><a href="#impl-RunWait%3CP%3E-for-Box%3CW%3E" class="anchor">§</a><h3 class="code-header">impl&lt;P: <a class="trait" href="../../all/trait.TimePoint.html" title="trait devela::all::TimePoint">TimePoint</a>, W: <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt; + ?<a class="trait" href="../../all/trait.Sized.html" title="trait devela::all::Sized">Sized</a>&gt; <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt; for <a class="struct" href="../../all/struct.Box.html" title="struct devela::all::Box">Box</a>&lt;W&gt;</h3></section></summary><div class="impl-items"><section id="associatedtype.Source-6" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#100">Source</a><a href="#associatedtype.Source-6" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Source" class="associatedtype">Source</a> = &lt;W as <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Source" title="type devela::run::RunWait::Source">Source</a></h4></section><section id="associatedtype.Event-6" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#100">Source</a><a href="#associatedtype.Event-6" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Event" class="associatedtype">Event</a> = &lt;W as <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Event" title="type devela::run::RunWait::Event">Event</a></h4></section><section id="associatedtype.Error-6" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/devela/run/time/wait.rs.html#100">Source</a><a href="#associatedtype.Error-6" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Error" class="associatedtype">Error</a> = &lt;W as <a class="trait" href="../../run/trait.RunWait.html" title="trait devela::run::RunWait">RunWait</a>&lt;P&gt;&gt;::<a class="associatedtype" href="../../run/trait.RunWait.html#associatedtype.Error" title="type devela::run::RunWait::Error">Error</a></h4></section></div></details></div><script src="../../../trait.impl/devela/run/time/wait/trait.RunWait.js" data-ignore-extern-crates="alloc" async></script><script type="text/json" id="notable-traits-data">{"Option<TimeDeadline<P>>":"<h3>Notable traits for <code><a class=\"enum\" href=\"../../all/enum.Option.html\" title=\"enum devela::all::Option\">Option</a>&lt;T&gt;</code></h3><pre><code><div class=\"where\">impl&lt;T&gt; <a class=\"trait\" href=\"../../all/trait.OptionExt.html\" title=\"trait devela::all::OptionExt\">OptionExt</a>&lt;T&gt; for <a class=\"enum\" href=\"../../all/enum.Option.html\" title=\"enum devela::all::Option\">Option</a>&lt;T&gt;</div></code></pre>","Result<Option<Self::Event>, RunWaitError<Self::Error>>":"<h3>Notable traits for <code><a class=\"enum\" href=\"../../all/enum.Result.html\" title=\"enum devela::all::Result\">Result</a>&lt;T, E&gt;</code></h3><pre><code><div class=\"where\">impl&lt;T, E&gt; <a class=\"trait\" href=\"../../all/trait.ResultExt.html\" title=\"trait devela::all::ResultExt\">ResultExt</a>&lt;T, E&gt; for <a class=\"enum\" href=\"../../all/enum.Result.html\" title=\"enum devela::all::Result\">Result</a>&lt;T, E&gt;</div></code></pre>","Result<Option<Self::Event>, Self::Error>":"<h3>Notable traits for <code><a class=\"enum\" href=\"../../all/enum.Result.html\" title=\"enum devela::all::Result\">Result</a>&lt;T, E&gt;</code></h3><pre><code><div class=\"where\">impl&lt;T, E&gt; <a class=\"trait\" href=\"../../all/trait.ResultExt.html\" title=\"trait devela::all::ResultExt\">ResultExt</a>&lt;T, E&gt; for <a class=\"enum\" href=\"../../all/enum.Result.html\" title=\"enum devela::all::Result\">Result</a>&lt;T, E&gt;</div></code></pre>"}</script></section></div></main></body></html>

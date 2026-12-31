@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ImageCodecError"],"struct":["ImageJpeg","ImagePng"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PulseError","PulseWireError"],"struct":["Pulse","PulseCallbackHandle","PulseConfig","PulsePcmHandle","PulseWire","PulseWireCapture","PulseWireStream"]};

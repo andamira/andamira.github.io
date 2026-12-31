@@ -1,0 +1,207 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="🮖 𝐓 The textual value of a terminal cell: a scalar, or a grapheme cluster."><title>TermelText in devela::all_::_sys - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="devela" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (528ecff3e 2026-12-30)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><script>
+  document.addEventListener("DOMContentLoaded", async function() {
+    // Ensure this script runs only once per page load
+    if (window.scriptLoaderInitialized) return;
+    window.scriptLoaderInitialized = true;
+
+    // console.log("Loaded: src/_doc/header.html:"); // DEBUG
+
+    /* settings */
+
+    const crateConfigs = {
+      "devela": {
+        katex: ["/all", "/all_", "/media/visual/color", "/num", "/phys"],
+        katexChem: ["/all/","/all_", "/phys/"]
+      },
+    };
+
+    // Find which crate this page belongs to
+    let currentCrate = null;
+    let relativePath = null;
+    for (const crateName of Object.keys(crateConfigs)) {
+      // Find the LAST occurrence of the crate name in the path
+      const lastCrateIndex = window.location.pathname.lastIndexOf(`/${crateName}/`);
+      if (lastCrateIndex !== -1) {
+        currentCrate = crateName;
+        // Extract everything after the last occurence of the crate name
+        relativePath = window.location.pathname.slice(lastCrateIndex + crateName.length + 1);
+        break;
+      }
+    }
+    if (!currentCrate) return; // Not a known crate
+    const config = crateConfigs[currentCrate];
+
+    /* load resources */
+
+    try {
+      if (config.katex && config.katex.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatex().catch(handleMathError);
+      // } else {
+      //   console.log("Not loading KaTeX for:", relativePath); // DEBUG
+      }
+      if (config.katexChem && config.katexChem.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatexChem().catch(handleMathError);
+      }
+    } catch (error) {
+      handleMathError(error);
+    }
+
+    /* resource loading functions */
+
+    // INFO: https://katex.org/docs/browser.html#starter-template
+    // INFO: https://github.com/KaTeX/KaTeX/tree/main/contrib/copy-tex
+    async function loadKatex() {
+      console.log("Loading KaTeX for:", relativePath);
+
+      // Load CSS, and scripts sequentially
+      const katexCSS = document.createElement("link");
+      katexCSS.rel = "stylesheet";
+      katexCSS.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"; // ↓ !=
+      katexCSS.integrity = "sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG";
+      katexCSS.crossOrigin = "anonymous";
+      document.head.appendChild(katexCSS);
+
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js",
+        integrity: "sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" // !=
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js",
+        integrity: "sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" // ==
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/copy-tex.min.js",
+        integrity: "sha384-Pe2JWbaShhSRT0SESJ9XLPeAsi4yrNi7r/CiH0Coq7giBjK5a6Ae7XcybE8rNlQP" // ==
+      });
+
+      // Initialize KaTeX
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "$$", right: "$$", display: true},
+          {left: "$", right: "$", display: false},
+          {left: "\\(", right: "\\)", display: false},
+          {left: "\\[", right: "\\]", display: true}
+        ],
+        trust: (context) => context.command === "\\href"
+      });
+      // Add custom styles: https://katex.org/docs/issues.html#css-customization
+      const katexStyle = document.createElement("style");
+      katexStyle.textContent = `
+        .katex-display { overflow: hidden; }
+        .docblock p { overflow-y: hidden; }
+      `;
+      document.head.appendChild(katexStyle);
+    }
+
+    // INFO: https://github.com/KaTeX/KaTeX/blob/main/contrib/mhchem/README.md
+    async function loadKatexChem() {
+      console.log("Loading KaTeX MhChem plugin for:", relativePath);
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/mhchem.min.js",
+        integrity: "sha384-fB8BH//9nBzROkMUsu/Dr35jWHIbnKesUo9rW0hfEgw8mZGnkAyBAjKX9F98OVuo" // ==
+      });
+    }
+
+    /* helper functions */
+
+    function loadScript(config) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = config.src;
+        if (config.integrity) {
+          script.integrity = config.integrity;
+          script.crossOrigin = "anonymous";
+        }
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Failed to load script: ${config.src}`));
+        document.head.appendChild(script);
+      });
+    }
+    function handleMathError(error) {
+      console.error("Math rendering error:", error);
+    }
+  });
+</script>
+
+<style>
+/* hidden doctest helpers */
+.docblock .devela-hide-next,
+.docblock .devela-hide-next + * { display: none !important; }
+.docblock .example-wrap:has(> pre.rust-example-rendered > code:empty) { display: none; }
+
+/* doc metadata */
+.docblock > p:has(> sup._doc_meta) {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.4rem 0.3rem 0 0.3rem;
+  background-color: var(--code-block-background-color);
+  background-color: color-mix(in srgb,
+    var(--code-block-background-color) 50%, var(--main-background-color));
+}
+/* A metadata row with another metadata row later is not the last row. */
+.docblock > p:has(> sup._doc_meta):has(~ p > sup._doc_meta) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+/* A metadata row with another metadata row before it is not the first row. */
+.docblock > p:has(> sup._doc_meta) ~ p:has(> sup._doc_meta) {
+  padding-top: 0;
+}
+</style>
+
+<style>
+.suite-wip-banner { box-sizing:border-box; display:flex; flex-wrap:wrap;
+  justify-content:center; align-items:baseline; gap:.2rem .55rem;
+  width:100%; margin:0 0 1rem; padding:.3rem .65rem;
+  border:1px solid var(--border-color); border-radius:4px;
+  background:var(--main-background-color); color:var(--main-color);
+  font-size:.75rem; line-height:1.4; }
+.suite-wip-banner > * { white-space:nowrap; }
+.suite-wip-banner > * + *::before { content:"·"; margin-right:.55rem; opacity:.45; }
+.suite-wip-banner a { color:inherit; text-decoration:none; }
+.suite-wip-banner a:hover { text-decoration:underline; }
+.suite-wip-banner .wip { font-weight:700; letter-spacing:.08em; }
+.suite-wip-banner code { font-size:inherit; }
+@media(max-width:700px){ .suite-wip-banner { justify-content:flex-start; font-size:.72rem; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const main = document.querySelector("main");
+    if (!main || main.querySelector(".suite-wip-banner")) return;
+    const banner = document.createElement("aside");
+    banner.className = "suite-wip-banner";
+    banner.setAttribute("aria-label", "WIP documentation build");
+    banner.innerHTML =
+        '<a class="wip" href="/">WIP</a>' +
+        '<a href="https://andamira.github.io/devela/wip/devela/">devela 0.31.0-wip</a>' +
+        '<span>MSRV 1.100.0</span>' +
+        '<span>built 2026-12-31</span>' +
+        '<span>source <a href="https://github.com/andamira/devela/commit/68d4df8cefa30ef647cafa543d854f341e539a7e">' +
+        '<code>68d4df8c+dirty</code></a></span>';
+    main.prepend(banner);
+});
+</script>
+
+</head><body class="rustdoc trait"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">TermelText</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../devela/index.html">devela</a><span class="version">0.31.0-wip</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Termel<wbr>Text</a></h2><h3><a href="#required-associated-consts">Required Associated Constants</a></h3><ul class="block"><li><a href="#associatedconstant.BLANK" title="BLANK">BLANK</a></li><li><a href="#associatedconstant.REPLACEMENT" title="REPLACEMENT">REPLACEMENT</a></li></ul><h3><a href="#required-methods">Required Methods</a></h3><ul class="block"><li><a href="#tymethod.as_text" title="as_text">as_text</a></li><li><a href="#tymethod.from_cluster" title="from_cluster">from_cluster</a></li></ul><h3><a href="#dyn-compatibility">Dyn Compatibility</a></h3><h3><a href="#foreign-impls">Implementations on Foreign Types</a></h3><ul class="block"><li><a href="#impl-TermelText-for-char" title="char">char</a></li></ul><h3><a href="#implementors">Implementors</a></h3></section><div id="rustdoc-modnav"><h2><a href="index.html">In devela::<wbr>all_<wbr>::<wbr>_<wbr>sys</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">devela</a>::<wbr><a href="../index.html">all_</a>::<wbr><a href="index.html">_sys</a></div><h1>Trait <span class="trait">Termel<wbr>Text</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/devela/sys/os/term/grid/value.rs.html#28-41">Source</a> </span></div><pre class="rust item-decl"><code>pub trait TermelText: <a class="trait" href="../../all/trait.Copy.html" title="trait devela::all::Copy">Copy</a> {
+    const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self;
+    const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self;
+
+    // Required methods
+    fn <a href="#tymethod.from_cluster" class="fn">from_cluster</a>(cluster: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.str.html">str</a>) -&gt; <a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;Self&gt; <span tabindex=0 class="tooltip" data-notable-ty="Option&lt;Self&gt;">ⓘ</span>;
+<span class="item-spacer"></span>    fn <a href="#tymethod.as_text" class="fn">as_text</a>&lt;'a&gt;(&amp;'a self, buf: &amp;'a mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">4</a>]) -&gt; &amp;'a <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.str.html">str</a> <span tabindex=0 class="tooltip" data-notable-ty="&amp;&#39;a str">ⓘ</span>;
+}</code></pre><span class="item-info"><div class="stab portability">Available on <strong>crate features <code>term</code></strong> only.</div></span><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p><span class='stab portability' title='Terminal platform'>🮖</span> <span class='stab portability' title='Text'>𝐓</span>
+The textual value of a terminal cell: a scalar, or a grapheme cluster.</p>
+<p><sup class='_doc_meta _doc_location' title='location in `devela`'>📍 <a href="https://andamira.github.io/devela/wip/devela/sys/os/term/grid"><code>sys/os/term/grid</code></a>::<a href="https://andamira.github.io/devela/wip/devela/sys/os/term/grid/trait.TermelText.html"><code>TermelText</code></a></sup></p>
+<p>Implemented for scalars, which hold clusters of one scalar of their range:
+<code>char</code>, <a href="../../all/struct.charu.html" title="struct devela::all_::_text::charu"><code>charu</code></a>, <a href="../../all/struct.charu_niche.html" title="struct devela::all_::_text::charu_niche"><code>charu_niche</code></a>, <a href="../../all/struct.char16.html" title="struct devela::all_::_text::char16"><code>char16</code></a>, <a href="../../all/struct.char8.html" title="struct devela::all_::_text::char8"><code>char8</code></a> and <a href="../../all/struct.char7.html" title="struct devela::all_::_text::char7"><code>char7</code></a>.
+And for grapheme clusters up to <code>CAP</code> bytes (with <code>grapheme</code>):
+<code>GraphemeU8&lt;CAP&gt;</code> and <code>GraphemeNonNul&lt;CAP&gt;</code>.</p>
+<p>A value must be <code>Copy</code>, like the cells of a grid,
+so clusters of any length stay out (<code>GraphemeString</code>).</p>
+</div></details><h2 id="required-associated-consts" class="section-header">Required Associated Constants<a href="#required-associated-consts" class="anchor">§</a></h2><div class="methods"><details class="toggle" open><summary><section id="associatedconstant.BLANK" class="method"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#30">Source</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self</h4></section></summary><div class="docblock"><p>The value of a blank cell: a space.</p>
+</div></details><details class="toggle" open><summary><section id="associatedconstant.REPLACEMENT" class="method"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#34">Source</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self</h4></section></summary><div class="docblock"><p>The value written in place of a cluster it can’t hold:
+U+FFFD <code>�</code> if it can hold it, or <code>?</code>.</p>
+</div></details></div><h2 id="required-methods" class="section-header">Required Methods<a href="#required-methods" class="anchor">§</a></h2><div class="methods"><details class="toggle method-toggle" open><summary><section id="tymethod.from_cluster" class="method"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#37">Source</a><h4 class="code-header">fn <a href="#tymethod.from_cluster" class="fn">from_cluster</a>(cluster: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.str.html">str</a>) -&gt; <a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;Self&gt; <span tabindex=0 class="tooltip" data-notable-ty="Option&lt;Self&gt;">ⓘ</span></h4></section></summary><div class="docblock"><p>Returns a value holding the whole <code>cluster</code>, or <code>None</code> if it can’t.</p>
+</div></details><details class="toggle method-toggle" open><summary><section id="tymethod.as_text" class="method"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#40">Source</a><h4 class="code-header">fn <a href="#tymethod.as_text" class="fn">as_text</a>&lt;'a&gt;(&amp;'a self, buf: &amp;'a mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">4</a>]) -&gt; &amp;'a <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.str.html">str</a> <span tabindex=0 class="tooltip" data-notable-ty="&amp;&#39;a str">ⓘ</span></h4></section></summary><div class="docblock"><p>Returns the text of the value, encoding it in <code>buf</code> if needed.</p>
+</div></details></div><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="foreign-impls" class="section-header">Implementations on Foreign Types<a href="#foreign-impls" class="anchor">§</a></h2><details class="toggle implementors-toggle"><summary><section id="impl-TermelText-for-char" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#65-76">Source</a><a href="#impl-TermelText-for-char" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../all/trait.TermelText.html" title="trait devela::all::TermelText">TermelText</a> for <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.char.html">char</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.from_cluster" class="method trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#70-72">Source</a><a href="#method.from_cluster" class="anchor">§</a><h4 class="code-header">fn <a href="#tymethod.from_cluster" class="fn">from_cluster</a>(cluster: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.str.html">str</a>) -&gt; <a class="enum" href="../../all/enum.Option.html" title="enum devela::all::Option">Option</a>&lt;Self&gt; <span tabindex=0 class="tooltip" data-notable-ty="Option&lt;Self&gt;">ⓘ</span></h4></section></summary><div class="docblock"><p>Returns the scalar of a cluster of exactly one scalar.</p>
+</div></details><section id="associatedconstant.BLANK-1" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#66">Source</a><a href="#associatedconstant.BLANK-1" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self = &#39; &#39;</h4></section><section id="associatedconstant.REPLACEMENT-1" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#67">Source</a><a href="#associatedconstant.REPLACEMENT-1" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self = &#39;\u{FFFD}&#39;</h4></section><section id="method.as_text" class="method trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#73-75">Source</a><a href="#method.as_text" class="anchor">§</a><h4 class="code-header">fn <a href="#tymethod.as_text" class="fn">as_text</a>&lt;'a&gt;(&amp;'a self, buf: &amp;'a mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">4</a>]) -&gt; &amp;'a <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.str.html">str</a> <span tabindex=0 class="tooltip" data-notable-ty="&amp;&#39;a str">ⓘ</span></h4></section></div></details><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"><div class="negative-marker"></div><details class="toggle implementors-toggle"><summary><section id="impl-TermelText-for-char7" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#impl-TermelText-for-char7" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../all/trait.TermelText.html" title="trait devela::all::TermelText">TermelText</a> for <a class="struct" href="../../all/struct.char7.html" title="struct devela::all::char7">char7</a></h3></section></summary><div class="impl-items"><section id="associatedconstant.BLANK-2" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#associatedconstant.BLANK-2" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self</h4></section><section id="associatedconstant.REPLACEMENT-2" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#associatedconstant.REPLACEMENT-2" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TermelText-for-char8" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#impl-TermelText-for-char8" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../all/trait.TermelText.html" title="trait devela::all::TermelText">TermelText</a> for <a class="struct" href="../../all/struct.char8.html" title="struct devela::all::char8">char8</a></h3></section></summary><div class="impl-items"><section id="associatedconstant.BLANK-3" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#associatedconstant.BLANK-3" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self</h4></section><section id="associatedconstant.REPLACEMENT-3" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#associatedconstant.REPLACEMENT-3" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TermelText-for-char16" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#impl-TermelText-for-char16" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../all/trait.TermelText.html" title="trait devela::all::TermelText">TermelText</a> for <a class="struct" href="../../all/struct.char16.html" title="struct devela::all::char16">char16</a></h3></section></summary><div class="impl-items"><section id="associatedconstant.BLANK-4" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#associatedconstant.BLANK-4" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self</h4></section><section id="associatedconstant.REPLACEMENT-4" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#112">Source</a><a href="#associatedconstant.REPLACEMENT-4" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TermelText-for-charu" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#94">Source</a><a href="#impl-TermelText-for-charu" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../all/trait.TermelText.html" title="trait devela::all::TermelText">TermelText</a> for <a class="struct" href="../../all/struct.charu.html" title="struct devela::all::charu">charu</a></h3></section></summary><div class="impl-items"><section id="associatedconstant.BLANK-5" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#94">Source</a><a href="#associatedconstant.BLANK-5" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self</h4></section><section id="associatedconstant.REPLACEMENT-5" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#94">Source</a><a href="#associatedconstant.REPLACEMENT-5" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TermelText-for-charu_niche" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#94">Source</a><a href="#impl-TermelText-for-charu_niche" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="../../all/trait.TermelText.html" title="trait devela::all::TermelText">TermelText</a> for <a class="struct" href="../../all/struct.charu_niche.html" title="struct devela::all::charu_niche">charu_niche</a></h3></section></summary><div class="impl-items"><section id="associatedconstant.BLANK-6" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#94">Source</a><a href="#associatedconstant.BLANK-6" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self</h4></section><section id="associatedconstant.REPLACEMENT-6" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#94">Source</a><a href="#associatedconstant.REPLACEMENT-6" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TermelText-for-GraphemeNonNul%3CCAP%3E" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#144">Source</a><a href="#impl-TermelText-for-GraphemeNonNul%3CCAP%3E" class="anchor">§</a><h3 class="code-header">impl&lt;const CAP: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; <a class="trait" href="../../all/trait.TermelText.html" title="trait devela::all::TermelText">TermelText</a> for <a class="struct" href="../../all/struct.GraphemeNonNul.html" title="struct devela::all::GraphemeNonNul">GraphemeNonNul</a>&lt;CAP&gt;</h3></section></summary><div class="impl-items"><section id="associatedconstant.BLANK-7" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#144">Source</a><a href="#associatedconstant.BLANK-7" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self</h4></section><section id="associatedconstant.REPLACEMENT-7" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#144">Source</a><a href="#associatedconstant.REPLACEMENT-7" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TermelText-for-GraphemeU8%3CCAP%3E" class="impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#144">Source</a><a href="#impl-TermelText-for-GraphemeU8%3CCAP%3E" class="anchor">§</a><h3 class="code-header">impl&lt;const CAP: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; <a class="trait" href="../../all/trait.TermelText.html" title="trait devela::all::TermelText">TermelText</a> for <a class="struct" href="../../all/struct.GraphemeU8.html" title="struct devela::all::GraphemeU8">GraphemeU8</a>&lt;CAP&gt;</h3></section></summary><div class="impl-items"><section id="associatedconstant.BLANK-8" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#144">Source</a><a href="#associatedconstant.BLANK-8" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BLANK" class="constant">BLANK</a>: Self</h4></section><section id="associatedconstant.REPLACEMENT-8" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/devela/sys/os/term/grid/value.rs.html#144">Source</a><a href="#associatedconstant.REPLACEMENT-8" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.REPLACEMENT" class="constant">REPLACEMENT</a>: Self</h4></section></div></details></div><script src="../../../trait.impl/devela/sys/os/term/grid/value/trait.TermelText.js" data-ignore-extern-crates="std" async></script><script type="text/json" id="notable-traits-data">{"&'a str":"<h3>Notable traits for <code><a class=\"primitive\" href=\"https://doc.rust-lang.org/nightly/std/primitive.str.html\">str</a></code></h3><pre><code><div class=\"where\">impl <a class=\"trait\" href=\"../../all/trait.StrExt.html\" title=\"trait devela::all::StrExt\">StrExt</a> for <a class=\"primitive\" href=\"https://doc.rust-lang.org/nightly/std/primitive.str.html\">str</a></div></code></pre>","Option<Self>":"<h3>Notable traits for <code><a class=\"enum\" href=\"../../all/enum.Option.html\" title=\"enum devela::all::Option\">Option</a>&lt;T&gt;</code></h3><pre><code><div class=\"where\">impl&lt;T&gt; <a class=\"trait\" href=\"../../all/trait.OptionExt.html\" title=\"trait devela::all::OptionExt\">OptionExt</a>&lt;T&gt; for <a class=\"enum\" href=\"../../all/enum.Option.html\" title=\"enum devela::all::Option\">Option</a>&lt;T&gt;</div></code></pre>"}</script></section></div></main></body></html>

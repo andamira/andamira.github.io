@@ -1,0 +1,584 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/micros/src/computer/sinclair/spectrum/canvas_pixels.rs`."><title>canvas_pixels.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="devela_micros" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (528ecff3e 2026-12-30)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../../src-files.js"></script><script defer src="../../../../../static.files/main-78d45f05.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"><script>
+  document.addEventListener("DOMContentLoaded", async function() {
+    // Ensure this script runs only once per page load
+    if (window.scriptLoaderInitialized) return;
+    window.scriptLoaderInitialized = true;
+
+    // console.log("Loaded: src/_doc/header.html:"); // DEBUG
+
+    /* settings */
+
+    const crateConfigs = {
+      "devela": {
+        katex: ["/all", "/all_", "/media/visual/color", "/num", "/phys"],
+        katexChem: ["/all/","/all_", "/phys/"]
+      },
+    };
+
+    // Find which crate this page belongs to
+    let currentCrate = null;
+    let relativePath = null;
+    for (const crateName of Object.keys(crateConfigs)) {
+      // Find the LAST occurrence of the crate name in the path
+      const lastCrateIndex = window.location.pathname.lastIndexOf(`/${crateName}/`);
+      if (lastCrateIndex !== -1) {
+        currentCrate = crateName;
+        // Extract everything after the last occurence of the crate name
+        relativePath = window.location.pathname.slice(lastCrateIndex + crateName.length + 1);
+        break;
+      }
+    }
+    if (!currentCrate) return; // Not a known crate
+    const config = crateConfigs[currentCrate];
+
+    /* load resources */
+
+    try {
+      if (config.katex && config.katex.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatex().catch(handleMathError);
+      // } else {
+      //   console.log("Not loading KaTeX for:", relativePath); // DEBUG
+      }
+      if (config.katexChem && config.katexChem.some(prefix => relativePath.startsWith(prefix))) {
+        await loadKatexChem().catch(handleMathError);
+      }
+    } catch (error) {
+      handleMathError(error);
+    }
+
+    /* resource loading functions */
+
+    // INFO: https://katex.org/docs/browser.html#starter-template
+    // INFO: https://github.com/KaTeX/KaTeX/tree/main/contrib/copy-tex
+    async function loadKatex() {
+      console.log("Loading KaTeX for:", relativePath);
+
+      // Load CSS, and scripts sequentially
+      const katexCSS = document.createElement("link");
+      katexCSS.rel = "stylesheet";
+      katexCSS.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"; // ↓ !=
+      katexCSS.integrity = "sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG";
+      katexCSS.crossOrigin = "anonymous";
+      document.head.appendChild(katexCSS);
+
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js",
+        integrity: "sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" // !=
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js",
+        integrity: "sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" // ==
+      });
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/copy-tex.min.js",
+        integrity: "sha384-Pe2JWbaShhSRT0SESJ9XLPeAsi4yrNi7r/CiH0Coq7giBjK5a6Ae7XcybE8rNlQP" // ==
+      });
+
+      // Initialize KaTeX
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "$$", right: "$$", display: true},
+          {left: "$", right: "$", display: false},
+          {left: "\\(", right: "\\)", display: false},
+          {left: "\\[", right: "\\]", display: true}
+        ],
+        trust: (context) => context.command === "\\href"
+      });
+      // Add custom styles: https://katex.org/docs/issues.html#css-customization
+      const katexStyle = document.createElement("style");
+      katexStyle.textContent = `
+        .katex-display { overflow: hidden; }
+        .docblock p { overflow-y: hidden; }
+      `;
+      document.head.appendChild(katexStyle);
+    }
+
+    // INFO: https://github.com/KaTeX/KaTeX/blob/main/contrib/mhchem/README.md
+    async function loadKatexChem() {
+      console.log("Loading KaTeX MhChem plugin for:", relativePath);
+      await loadScript({
+        src: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/mhchem.min.js",
+        integrity: "sha384-fB8BH//9nBzROkMUsu/Dr35jWHIbnKesUo9rW0hfEgw8mZGnkAyBAjKX9F98OVuo" // ==
+      });
+    }
+
+    /* helper functions */
+
+    function loadScript(config) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = config.src;
+        if (config.integrity) {
+          script.integrity = config.integrity;
+          script.crossOrigin = "anonymous";
+        }
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Failed to load script: ${config.src}`));
+        document.head.appendChild(script);
+      });
+    }
+    function handleMathError(error) {
+      console.error("Math rendering error:", error);
+    }
+  });
+</script>
+
+<style>
+/* hidden doctest helpers */
+.docblock .devela-hide-next,
+.docblock .devela-hide-next + * { display: none !important; }
+.docblock .example-wrap:has(> pre.rust-example-rendered > code:empty) { display: none; }
+
+/* doc metadata */
+.docblock > p:has(> sup._doc_meta) {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.4rem 0.3rem 0 0.3rem;
+  background-color: var(--code-block-background-color);
+  background-color: color-mix(in srgb,
+    var(--code-block-background-color) 50%, var(--main-background-color));
+}
+/* A metadata row with another metadata row later is not the last row. */
+.docblock > p:has(> sup._doc_meta):has(~ p > sup._doc_meta) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+/* A metadata row with another metadata row before it is not the first row. */
+.docblock > p:has(> sup._doc_meta) ~ p:has(> sup._doc_meta) {
+  padding-top: 0;
+}
+</style>
+
+<style>
+.suite-wip-banner { box-sizing:border-box; display:flex; flex-wrap:wrap;
+  justify-content:center; align-items:baseline; gap:.2rem .55rem;
+  width:100%; margin:0 0 1rem; padding:.3rem .65rem;
+  border:1px solid var(--border-color); border-radius:4px;
+  background:var(--main-background-color); color:var(--main-color);
+  font-size:.75rem; line-height:1.4; }
+.suite-wip-banner > * { white-space:nowrap; }
+.suite-wip-banner > * + *::before { content:"·"; margin-right:.55rem; opacity:.45; }
+.suite-wip-banner a { color:inherit; text-decoration:none; }
+.suite-wip-banner a:hover { text-decoration:underline; }
+.suite-wip-banner .wip { font-weight:700; letter-spacing:.08em; }
+.suite-wip-banner code { font-size:inherit; }
+@media(max-width:700px){ .suite-wip-banner { justify-content:flex-start; font-size:.72rem; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const main = document.querySelector("main");
+    if (!main || main.querySelector(".suite-wip-banner")) return;
+    const banner = document.createElement("aside");
+    banner.className = "suite-wip-banner";
+    banner.setAttribute("aria-label", "WIP documentation build");
+    banner.innerHTML =
+        '<a class="wip" href="/">WIP</a>' +
+        '<a href="https://andamira.github.io/devela_micros/wip/devela_micros/">devela_micros 0.31.0-wip</a>' +
+        '<span>MSRV 1.100.0</span>' +
+        '<span>built 2026-12-31</span>' +
+        '<span>source <a href="https://github.com/andamira/devela/commit/68d4df8cefa30ef647cafa543d854f341e539a7e">' +
+        '<code>68d4df8c+dirty</code></a></span>';
+    main.prepend(banner);
+});
+</script>
+
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">devela_micros/computer/sinclair/spectrum/</div>canvas_pixels.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">//
+<a href=#2 id=2 data-nosnippet>2</a></span><span class="doccomment">//! Defines [`SpectrumPixelCanvas`].
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="comment">//
+<a href=#4 id=4 data-nosnippet>4</a>
+<a href=#5 id=5 data-nosnippet>5</a></span><span class="attr">#[cfg(feature = <span class="string">"image"</span>)]
+<a href=#6 id=6 data-nosnippet>6</a></span><span class="kw">use </span><a href="../../../../../devela_micros/_devela/trait.CanvasRaster.html"><span class="kw">crate</span>::CanvasRaster</a>;
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use crate</span>::{<a href="../../../../../devela_micros/_devela/trait.Canvas.html">Canvas</a>, <a href="../../../../../devela_micros/_devela/trait.CanvasRead.html">CanvasRead</a>, <a href="../../../../../devela_micros/_devela/type.Extent2.html">Extent2</a>, <a href="../../../../../devela_micros/_devela/type.Position2.html">Position2</a>, <a href="../../../../../devela_micros/_devela/type.RegionS2.html">RegionS2</a>, <a href="../../../../../devela_micros/_devela/macro.is.html">is</a>, <a href="../../../../../devela_micros/_devela/macro.whilst.html">whilst</a>};
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use crate</span>::{<a href="canvas.rs.html#51-53">SpectrumAttrCanvas</a>, <a href="attribute.rs.html#15">SpectrumAttribute</a>};
+<a href=#9 id=9 data-nosnippet>9</a>
+<a href=#10 id=10 data-nosnippet>10</a><span class="attr">#[doc = <span class="macro">crate::_tags!</span>(hw image)]
+<a href=#11 id=11 data-nosnippet>11</a></span><span class="doccomment">/// A [`Canvas`] over the 256×192 pixels of a ZX Spectrum display, and its attributes.
+<a href=#12 id=12 data-nosnippet>12</a></span><span class="attr">#[doc = <span class="macro">crate::_doc_meta!</span>{
+<a href=#13 id=13 data-nosnippet>13</a>    location(<span class="string">"computer/sinclair/spectrum"</span>, <span class="kw">struct </span>SpectrumPixelCanvas),
+<a href=#14 id=14 data-nosnippet>14</a>    #[cfg(target_pointer_width = <span class="string">"16"</span>)]
+<a href=#15 id=15 data-nosnippet>15</a>    </span>test_size_of(SpectrumPixelCanvas&lt;<span class="lifetime">'_</span>&gt; = <span class="number">4</span>|<span class="number">32</span>; niche <span class="prelude-ty">Option</span>),
+<a href=#16 id=16 data-nosnippet>16</a>    <span class="attr">#[cfg(target_pointer_width = <span class="string">"32"</span>)]
+<a href=#17 id=17 data-nosnippet>17</a>    </span>test_size_of(SpectrumPixelCanvas&lt;<span class="lifetime">'_</span>&gt; = <span class="number">8</span>|<span class="number">64</span>; niche <span class="prelude-ty">Option</span>),
+<a href=#18 id=18 data-nosnippet>18</a>    <span class="attr">#[cfg(target_pointer_width = <span class="string">"64"</span>)]
+<a href=#19 id=19 data-nosnippet>19</a>    </span>test_size_of(SpectrumPixelCanvas&lt;<span class="lifetime">'_</span>&gt; = <span class="number">16</span>|<span class="number">128</span>; niche <span class="prelude-ty">Option</span>),
+<a href=#20 id=20 data-nosnippet>20</a>}]
+<a href=#21 id=21 data-nosnippet>21</a><span class="doccomment">/// The display has two resolutions: a pixel only chooses between ink and paper,
+<a href=#22 id=22 data-nosnippet>22</a>/// and an attribute gives both colors to the 8×8 pixels of its cell.
+<a href=#23 id=23 data-nosnippet>23</a>/// - As a canvas its colors are `bool`: `true` for ink. It never changes the attributes.
+<a href=#24 id=24 data-nosnippet>24</a>/// - [`attrs`][Self::attrs] is the canvas of the attributes. It never changes the pixels.
+<a href=#25 id=25 data-nosnippet>25</a>/// - [`set_cell`][Self::set_cell] and [`paint_cells`][Self::paint_cells] change both.
+<a href=#26 id=26 data-nosnippet>26</a>/// - [`paint_levels`][Self::paint_levels] fills the display with smooth dithered colors.
+<a href=#27 id=27 data-nosnippet>27</a>///
+<a href=#28 id=28 data-nosnippet>28</a>/// Writes are ordinary memory writes. Pixels and cells outside the display are ignored.
+<a href=#29 id=29 data-nosnippet>29</a>///
+<a href=#30 id=30 data-nosnippet>30</a>/// # Example
+<a href=#31 id=31 data-nosnippet>31</a>/// ```
+<a href=#32 id=32 data-nosnippet>32</a>/// use devela_micros::{SpectrumAttribute as Attr, SpectrumColor as Color, SpectrumPixelCanvas};
+<a href=#33 id=33 data-nosnippet>33</a>///
+<a href=#34 id=34 data-nosnippet>34</a>/// let mut screen = [0_u8; 6912]; // a .scr image: bitmap, then attributes
+<a href=#35 id=35 data-nosnippet>35</a>/// let mut canvas = SpectrumPixelCanvas::new(&amp;mut screen);
+<a href=#36 id=36 data-nosnippet>36</a>/// canvas.attrs().fill(Attr::new(Color::White, Color::Black));
+<a href=#37 id=37 data-nosnippet>37</a>/// canvas.set(9, 1, true);
+<a href=#38 id=38 data-nosnippet>38</a>/// canvas.set_cell(31, 23, [0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55]);
+<a href=#39 id=39 data-nosnippet>39</a>/// assert_eq!((canvas.get(9, 1), canvas.get(10, 1)), (Some(true), Some(false)));
+<a href=#40 id=40 data-nosnippet>40</a>/// assert_eq!((canvas.get(254, 191), canvas.get(255, 191)), (Some(false), Some(true)));
+<a href=#41 id=41 data-nosnippet>41</a>/// ```
+<a href=#42 id=42 data-nosnippet>42</a></span><span class="attr">#[derive(<a href="../../../../../devela_micros/_devela/derive.Debug.html">Debug</a>)]
+<a href=#43 id=43 data-nosnippet>43</a></span><span class="kw">pub struct </span><a href="../../../../../devela_micros/all/struct.SpectrumPixelCanvas.html">SpectrumPixelCanvas</a>&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#44 id=44 data-nosnippet>44</a>    bitmap: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><span class="kw-2">mut </span>[<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">6144</span>],
+<a href=#45 id=45 data-nosnippet>45</a>    attrs: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><span class="kw-2">mut </span>[<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">768</span>],
+<a href=#46 id=46 data-nosnippet>46</a>}
+<a href=#47 id=47 data-nosnippet>47</a>
+<a href=#48 id=48 data-nosnippet>48</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; <a href="#43-46">SpectrumPixelCanvas</a>&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#49 id=49 data-nosnippet>49</a>    <span class="doccomment">/// The width in pixels.
+<a href=#50 id=50 data-nosnippet>50</a>    </span><span class="kw">pub const </span>WIDTH: <a href="https://doc.rust-lang.org/nightly/core/primitive.u16.html">u16</a> = <span class="number">256</span>;
+<a href=#51 id=51 data-nosnippet>51</a>    <span class="doccomment">/// The height in pixels.
+<a href=#52 id=52 data-nosnippet>52</a>    </span><span class="kw">pub const </span>HEIGHT: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a> = <span class="number">192</span>;
+<a href=#53 id=53 data-nosnippet>53</a>
+<a href=#54 id=54 data-nosnippet>54</a>    <span class="doccomment">/// Borrows a whole display: the 6144-byte bitmap, then the attributes.
+<a href=#55 id=55 data-nosnippet>55</a>    ///
+<a href=#56 id=56 data-nosnippet>56</a>    /// It can be the display itself (see `ComputerSpectrum48::screen_mut`),
+<a href=#57 id=57 data-nosnippet>57</a>    /// a `.scr` image, or any other buffer.
+<a href=#58 id=58 data-nosnippet>58</a>    </span><span class="attr">#[must_use]
+<a href=#59 id=59 data-nosnippet>59</a>    </span><span class="kw">pub const fn </span>new(screen: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><span class="kw-2">mut </span>[<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">6912</span>]) -&gt; <span class="self">Self </span>{
+<a href=#60 id=60 data-nosnippet>60</a>        <span class="kw">if let </span><a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Option.html">Some</a>((bitmap, attrs)) = <a href="#59">screen</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.split_first_chunk_mut">split_first_chunk_mut</a>::&lt;<span class="number">6144</span>&gt;()
+<a href=#61 id=61 data-nosnippet>61</a>            &amp;&amp; <span class="kw">let </span><a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Option.html">Some</a>(attrs) = <a href="#60">attrs</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.first_chunk_mut">first_chunk_mut</a>::&lt;<span class="number">768</span>&gt;()
+<a href=#62 id=62 data-nosnippet>62</a>        {
+<a href=#63 id=63 data-nosnippet>63</a>            <span class="kw">return </span><span class="self">Self </span>{ <a href="#60">bitmap</a>, <a href="#61">attrs</a> };
+<a href=#64 id=64 data-nosnippet>64</a>        }
+<a href=#65 id=65 data-nosnippet>65</a>        <a href="../../../../../devela_micros/_devela/macro.unreachable.html">unreachable!</a>()
+<a href=#66 id=66 data-nosnippet>66</a>    }
+<a href=#67 id=67 data-nosnippet>67</a>
+<a href=#68 id=68 data-nosnippet>68</a>    <span class="doccomment">/// Returns the bitmap bytes, in the order of the display memory.
+<a href=#69 id=69 data-nosnippet>69</a>    </span><span class="attr">#[must_use]
+<a href=#70 id=70 data-nosnippet>70</a>    </span><span class="kw">pub const fn </span>bitmap(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>[<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">6144</span>] {
+<a href=#71 id=71 data-nosnippet>71</a>        <a class="self" href="#70">self</a>.bitmap
+<a href=#72 id=72 data-nosnippet>72</a>    }
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="doccomment">/// Returns the bitmap bytes, in the order of the display memory, for direct writes.
+<a href=#74 id=74 data-nosnippet>74</a>    </span><span class="attr">#[must_use]
+<a href=#75 id=75 data-nosnippet>75</a>    </span><span class="kw">pub const fn </span>bitmap_mut(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">6144</span>] {
+<a href=#76 id=76 data-nosnippet>76</a>        <a class="self" href="#75">self</a>.bitmap
+<a href=#77 id=77 data-nosnippet>77</a>    }
+<a href=#78 id=78 data-nosnippet>78</a>    <span class="doccomment">/// Returns the canvas of the 32×24 attributes.
+<a href=#79 id=79 data-nosnippet>79</a>    </span><span class="attr">#[must_use]
+<a href=#80 id=80 data-nosnippet>80</a>    </span><span class="kw">pub const fn </span>attrs(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <a href="canvas.rs.html#51-53">SpectrumAttrCanvas</a>&lt;<span class="lifetime">'_</span>&gt; {
+<a href=#81 id=81 data-nosnippet>81</a>        <a href="canvas.rs.html#51-53">SpectrumAttrCanvas</a>::<a href="canvas.rs.html#63-65">new</a>(<a class="self" href="#80">self</a>.attrs)
+<a href=#82 id=82 data-nosnippet>82</a>    }
+<a href=#83 id=83 data-nosnippet>83</a>
+<a href=#84 id=84 data-nosnippet>84</a>    <span class="comment">/* pixels */
+<a href=#85 id=85 data-nosnippet>85</a>
+<a href=#86 id=86 data-nosnippet>86</a>    </span><span class="doccomment">/// Returns whether the pixel at `x`, `y` is ink, or `None` outside the display.
+<a href=#87 id=87 data-nosnippet>87</a>    </span><span class="attr">#[must_use]
+<a href=#88 id=88 data-nosnippet>88</a>    </span><span class="kw">pub const fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, x: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, y: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>) -&gt; <a class="prelude-ty" href="../../../../../devela_micros/_devela/enum.Option.html">Option</a>&lt;<a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html">bool</a>&gt; {
+<a href=#89 id=89 data-nosnippet>89</a>        <a href="../../../../../devela_micros/_devela/macro.is.html">is!</a> { y &gt;= <span class="self">Self</span>::HEIGHT, <span class="kw">return </span><span class="prelude-val">None </span>}
+<a href=#90 id=90 data-nosnippet>90</a>        <a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Option.html">Some</a>(<a class="self" href="#88">self</a>.bitmap[<span class="self">Self</span>::<a href="#240-245">offset</a>(<a href="#88">x</a> &gt;&gt; <span class="number">3</span>, <a href="#88">y</a>)] &amp; (<span class="number">0x80 </span>&gt;&gt; (<a href="#88">x</a> &amp; <span class="number">7</span>)) != <span class="number">0</span>)
+<a href=#91 id=91 data-nosnippet>91</a>    }
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="doccomment">/// Sets the pixel at `x`, `y` to ink or paper. Pixels outside the display are ignored.
+<a href=#93 id=93 data-nosnippet>93</a>    </span><span class="kw">pub const fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, x: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, y: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, ink: <a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html">bool</a>) {
+<a href=#94 id=94 data-nosnippet>94</a>        <a href="../../../../../devela_micros/_devela/macro.is.html">is!</a> { y &gt;= <span class="self">Self</span>::HEIGHT, <span class="kw">return </span>}
+<a href=#95 id=95 data-nosnippet>95</a>        <span class="kw">let </span>(byte, mask) = (<span class="kw-2">&amp;mut </span><a class="self" href="#93">self</a>.bitmap[<span class="self">Self</span>::<a href="#240-245">offset</a>(<a href="#93">x</a> &gt;&gt; <span class="number">3</span>, <a href="#93">y</a>)], <span class="number">0x80 </span>&gt;&gt; (<a href="#93">x</a> &amp; <span class="number">7</span>));
+<a href=#96 id=96 data-nosnippet>96</a>        <span class="kw-2">*</span><a href="#95">byte</a> = <a href="../../../../../devela_micros/_devela/macro.is.html">is!</a>[ink, <span class="kw-2">*</span>byte | mask, <span class="kw-2">*</span>byte &amp; !mask];
+<a href=#97 id=97 data-nosnippet>97</a>    }
+<a href=#98 id=98 data-nosnippet>98</a>    <span class="doccomment">/// Sets every pixel to ink or paper.
+<a href=#99 id=99 data-nosnippet>99</a>    </span><span class="kw">pub const fn </span>fill(<span class="kw-2">&amp;mut </span><span class="self">self</span>, ink: <a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html">bool</a>) {
+<a href=#100 id=100 data-nosnippet>100</a>        <span class="kw">let </span>byte = <a href="../../../../../devela_micros/_devela/macro.is.html">is!</a>[ink, <span class="number">0xFF</span>, <span class="number">0</span>];
+<a href=#101 id=101 data-nosnippet>101</a>        <a href="../../../../../devela_micros/_devela/macro.whilst.html">whilst!</a> { i <span class="kw">in </span><span class="number">0</span>..<span class="number">6144</span>; { <span class="self">self</span>.bitmap[i] = byte; }}
+<a href=#102 id=102 data-nosnippet>102</a>    }
+<a href=#103 id=103 data-nosnippet>103</a>
+<a href=#104 id=104 data-nosnippet>104</a>    <span class="comment">/* cells */
+<a href=#105 id=105 data-nosnippet>105</a>
+<a href=#106 id=106 data-nosnippet>106</a>    </span><span class="doccomment">/// Sets the pixels of the cell at `column`, `row`, from top to bottom.
+<a href=#107 id=107 data-nosnippet>107</a>    ///
+<a href=#108 id=108 data-nosnippet>108</a>    /// The highest bit is the pixel at the left. Cells outside the display are ignored.
+<a href=#109 id=109 data-nosnippet>109</a>    </span><span class="kw">pub const fn </span>set_cell(<span class="kw-2">&amp;mut </span><span class="self">self</span>, column: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, row: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, lines: [<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">8</span>]) {
+<a href=#110 id=110 data-nosnippet>110</a>        <a href="../../../../../devela_micros/_devela/macro.is.html">is!</a> { column &gt;= <span class="number">32 </span>|| row &gt;= <span class="number">24</span>, <span class="kw">return </span>}
+<a href=#111 id=111 data-nosnippet>111</a>        <span class="comment">// Consecutive lines of a cell are 256 bytes apart.
+<a href=#112 id=112 data-nosnippet>112</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>i = <span class="self">Self</span>::<a href="#240-245">offset</a>(<a href="#109">column</a>, <a href="#109">row</a> &lt;&lt; <span class="number">3</span>);
+<a href=#113 id=113 data-nosnippet>113</a>        <a href="../../../../../devela_micros/_devela/macro.whilst.html">whilst!</a> { y <span class="kw">in </span><span class="number">0</span>..<span class="number">8</span>; {
+<a href=#114 id=114 data-nosnippet>114</a>            <span class="self">self</span>.bitmap[i] = lines[y];
+<a href=#115 id=115 data-nosnippet>115</a>            i += <span class="number">256</span>;
+<a href=#116 id=116 data-nosnippet>116</a>        }}
+<a href=#117 id=117 data-nosnippet>117</a>    }
+<a href=#118 id=118 data-nosnippet>118</a>    <span class="doccomment">/// Sets the pixels and the attribute of every cell from its `column` and `row`, row by row.
+<a href=#119 id=119 data-nosnippet>119</a>    </span><span class="kw">pub fn </span>paint_cells(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>paint: <span class="kw">impl </span><a href="../../../../../devela_micros/_devela/trait.FnMut.html">FnMut</a>(<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>) -&gt; ([<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">8</span>], <a href="attribute.rs.html#15">SpectrumAttribute</a>)) {
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="kw">let </span>(<span class="kw-2">mut </span>column, <span class="kw-2">mut </span>row) = (<span class="number">0</span>, <span class="number">0</span>);
+<a href=#121 id=121 data-nosnippet>121</a>        <a href="../../../../../devela_micros/_devela/macro.whilst.html">whilst!</a> { i <span class="kw">in </span><span class="number">0</span>..<span class="number">768</span>; {
+<a href=#122 id=122 data-nosnippet>122</a>            <span class="kw">let </span>(lines, attr) = paint(column, row);
+<a href=#123 id=123 data-nosnippet>123</a>            <span class="self">self</span>.set_cell(column, row, lines);
+<a href=#124 id=124 data-nosnippet>124</a>            <span class="self">self</span>.attrs[i] = attr.to_u8();
+<a href=#125 id=125 data-nosnippet>125</a>            column += <span class="number">1</span>;
+<a href=#126 id=126 data-nosnippet>126</a>            <span class="macro">is!</span> { column == <span class="number">32</span>, { column = <span class="number">0</span>; row += <span class="number">1</span>; } }
+<a href=#127 id=127 data-nosnippet>127</a>        }}
+<a href=#128 id=128 data-nosnippet>128</a>    }
+<a href=#129 id=129 data-nosnippet>129</a>
+<a href=#130 id=130 data-nosnippet>130</a>    <span class="doccomment">/// Paints smooth levels over the whole display, mixing the two colors of each cell.
+<a href=#131 id=131 data-nosnippet>131</a>    ///
+<a href=#132 id=132 data-nosnippet>132</a>    /// The colors form a cycle of 16. A level has a color in its high 4 bits, and how much
+<a href=#133 id=133 data-nosnippet>133</a>    /// of the next one to mix in its low 4 bits.
+<a href=#134 id=134 data-nosnippet>134</a>    ///
+<a href=#135 id=135 data-nosnippet>135</a>    /// - `level` receives the `column` and `row` of a corner between cells, from `(0, 0)` to
+<a href=#136 id=136 data-nosnippet>136</a>    ///   `(32, 24)`, and returns its level. It's called 825 times, in order, row by row.
+<a href=#137 id=137 data-nosnippet>137</a>    /// - `attr` receives the `column`, `row` and lower color of a cell, and returns
+<a href=#138 id=138 data-nosnippet>138</a>    ///   its attribute, with the lower color as the paper and the next one as the ink.
+<a href=#139 id=139 data-nosnippet>139</a>    ///
+<a href=#140 id=140 data-nosnippet>140</a>    /// The levels of the pixels are interpolated from the corners of their cell, so they
+<a href=#141 id=141 data-nosnippet>141</a>    /// only cost a few additions, and turned into ink or paper with an ordered dithering.
+<a href=#142 id=142 data-nosnippet>142</a>    ///
+<a href=#143 id=143 data-nosnippet>143</a>    /// The levels aren't cyclic between corners: the way from 255 to 0 goes through all the
+<a href=#144 id=144 data-nosnippet>144</a>    /// colors. In a cell only two can be shown, those in the middle of its levels, so the levels
+<a href=#145 id=145 data-nosnippet>145</a>    /// should vary slowly. Differences over 200 in the same cell give wrong pixels.
+<a href=#146 id=146 data-nosnippet>146</a>    ///
+<a href=#147 id=147 data-nosnippet>147</a>    /// # Example
+<a href=#148 id=148 data-nosnippet>148</a>    /// ```
+<a href=#149 id=149 data-nosnippet>149</a>    /// use devela_micros::{SpectrumAttribute as Attr, SpectrumColor as Color, SpectrumPixelCanvas};
+<a href=#150 id=150 data-nosnippet>150</a>    ///
+<a href=#151 id=151 data-nosnippet>151</a>    /// let mut screen = [0_u8; 6912];
+<a href=#152 id=152 data-nosnippet>152</a>    /// // from black at the left to bright blue at the right
+<a href=#153 id=153 data-nosnippet>153</a>    /// SpectrumPixelCanvas::new(&amp;mut screen).paint_levels(
+<a href=#154 id=154 data-nosnippet>154</a>    ///     |column, _| column / 2,
+<a href=#155 id=155 data-nosnippet>155</a>    ///     |_, _, _| Attr::new(Color::Blue, Color::Black).bright(),
+<a href=#156 id=156 data-nosnippet>156</a>    /// );
+<a href=#157 id=157 data-nosnippet>157</a>    /// let ink = |bytes: &amp;[u8]| bytes.iter().map(|b| b.count_ones()).sum::&lt;u32&gt;();
+<a href=#158 id=158 data-nosnippet>158</a>    /// assert_eq!([ink(&amp;screen[..1]), ink(&amp;screen[31..32])], [0, 8]);
+<a href=#159 id=159 data-nosnippet>159</a>    /// ```
+<a href=#160 id=160 data-nosnippet>160</a>    </span><span class="attr">#[allow(clippy::explicit_counter_loop, reason = <span class="string">"counting in u8 is cheaper than in usize"</span>)]
+<a href=#161 id=161 data-nosnippet>161</a>    </span><span class="kw">pub fn </span>paint_levels(
+<a href=#162 id=162 data-nosnippet>162</a>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<a href=#163 id=163 data-nosnippet>163</a>        <span class="kw-2">mut </span>level: <span class="kw">impl </span><a href="../../../../../devela_micros/_devela/trait.FnMut.html">FnMut</a>(<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>,
+<a href=#164 id=164 data-nosnippet>164</a>        <span class="kw-2">mut </span>attr: <span class="kw">impl </span><a href="../../../../../devela_micros/_devela/trait.FnMut.html">FnMut</a>(<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>) -&gt; <a href="attribute.rs.html#15">SpectrumAttribute</a>,
+<a href=#165 id=165 data-nosnippet>165</a>    ) {
+<a href=#166 id=166 data-nosnippet>166</a>        <span class="comment">// The levels of the corners over the current row of cells.
+<a href=#167 id=167 data-nosnippet>167</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>above = [<span class="number">0</span>; <span class="number">33</span>];
+<a href=#168 id=168 data-nosnippet>168</a>        <span class="kw">let </span><span class="kw-2">mut </span>column = <span class="number">0</span>;
+<a href=#169 id=169 data-nosnippet>169</a>        <span class="kw">for </span>corner <span class="kw">in </span><span class="kw-2">&amp;mut </span>above {
+<a href=#170 id=170 data-nosnippet>170</a>            <span class="kw-2">*</span>corner = level(column, <span class="number">0</span>);
+<a href=#171 id=171 data-nosnippet>171</a>            column += <span class="number">1</span>;
+<a href=#172 id=172 data-nosnippet>172</a>        }
+<a href=#173 id=173 data-nosnippet>173</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#174 id=174 data-nosnippet>174</a>        <span class="kw">let </span><span class="kw-2">mut </span>row = <span class="number">0</span>;
+<a href=#175 id=175 data-nosnippet>175</a>        <span class="kw">while </span>row &lt; <span class="number">24 </span>{
+<a href=#176 id=176 data-nosnippet>176</a>            <span class="kw">let </span><span class="kw-2">mut </span>left = [above[<span class="number">0</span>], level(<span class="number">0</span>, row + <span class="number">1</span>)];
+<a href=#177 id=177 data-nosnippet>177</a>            <span class="kw">let </span><span class="kw-2">mut </span>column = <span class="number">0</span>;
+<a href=#178 id=178 data-nosnippet>178</a>            <span class="kw">while </span>column &lt; <span class="number">32 </span>{
+<a href=#179 id=179 data-nosnippet>179</a>                <span class="comment">// The corners below replace those above, once these are used.
+<a href=#180 id=180 data-nosnippet>180</a>                </span>above[column <span class="kw">as </span>usize] = left[<span class="number">1</span>];
+<a href=#181 id=181 data-nosnippet>181</a>                column += <span class="number">1</span>;
+<a href=#182 id=182 data-nosnippet>182</a>                <span class="kw">let </span>right = [above[column <span class="kw">as </span>usize], level(column, row + <span class="number">1</span>)];
+<a href=#183 id=183 data-nosnippet>183</a>                <span class="kw">let </span>(color, lines) = <span class="self">Self</span>::dither([left[<span class="number">0</span>], right[<span class="number">0</span>], left[<span class="number">1</span>], right[<span class="number">1</span>]]);
+<a href=#184 id=184 data-nosnippet>184</a>                <span class="self">self</span>.set_cell(column - <span class="number">1</span>, row, lines);
+<a href=#185 id=185 data-nosnippet>185</a>                <span class="self">self</span>.attrs[i] = attr(column - <span class="number">1</span>, row, color).to_u8();
+<a href=#186 id=186 data-nosnippet>186</a>                i += <span class="number">1</span>;
+<a href=#187 id=187 data-nosnippet>187</a>                left = right;
+<a href=#188 id=188 data-nosnippet>188</a>            }
+<a href=#189 id=189 data-nosnippet>189</a>            above[<span class="number">32</span>] = left[<span class="number">1</span>];
+<a href=#190 id=190 data-nosnippet>190</a>            row += <span class="number">1</span>;
+<a href=#191 id=191 data-nosnippet>191</a>        }
+<a href=#192 id=192 data-nosnippet>192</a>    }
+<a href=#193 id=193 data-nosnippet>193</a>
+<a href=#194 id=194 data-nosnippet>194</a>    <span class="doccomment">/// Dithers a cell from the levels of its corners, in reading order.
+<a href=#195 id=195 data-nosnippet>195</a>    ///
+<a href=#196 id=196 data-nosnippet>196</a>    /// Returns the lower of the two colors it mixes, and its pixels.
+<a href=#197 id=197 data-nosnippet>197</a>    /// See [`paint_levels`][Self::paint_levels].
+<a href=#198 id=198 data-nosnippet>198</a>    </span><span class="attr">#[must_use]
+<a href=#199 id=199 data-nosnippet>199</a>    </span><span class="kw">pub const fn </span>dither(corners: [<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">4</span>]) -&gt; (<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, [<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>; <span class="number">8</span>]) {
+<a href=#200 id=200 data-nosnippet>200</a>        <span class="doccomment">/// The thresholds of a 4×4 ordered dithering (Bayer).
+<a href=#201 id=201 data-nosnippet>201</a>        </span><span class="kw">const </span>BAYER: [[<a href="https://doc.rust-lang.org/nightly/core/primitive.i8.html">i8</a>; <span class="number">4</span>]; <span class="number">4</span>] = [[<span class="number">0</span>, <span class="number">8</span>, <span class="number">2</span>, <span class="number">10</span>], [<span class="number">12</span>, <span class="number">4</span>, <span class="number">14</span>, <span class="number">6</span>], [<span class="number">3</span>, <span class="number">11</span>, <span class="number">1</span>, <span class="number">9</span>], [<span class="number">15</span>, <span class="number">7</span>, <span class="number">13</span>, <span class="number">5</span>]];
+<a href=#202 id=202 data-nosnippet>202</a>
+<a href=#203 id=203 data-nosnippet>203</a>        <span class="comment">// The extremes of an interpolated cell are in its corners.
+<a href=#204 id=204 data-nosnippet>204</a>        </span><span class="kw">let </span>(<span class="kw-2">mut </span>low, <span class="kw-2">mut </span>high) = (<a href="#199">corners</a>[<span class="number">0</span>], <a href="#199">corners</a>[<span class="number">0</span>]);
+<a href=#205 id=205 data-nosnippet>205</a>        <a href="../../../../../devela_micros/_devela/macro.whilst.html">whilst!</a> { i <span class="kw">in </span><span class="number">1</span>..<span class="number">4</span>; {
+<a href=#206 id=206 data-nosnippet>206</a>            <span class="macro">is!</span> { corners[i] &lt; low, low = corners[i] }
+<a href=#207 id=207 data-nosnippet>207</a>            <span class="macro">is!</span> { corners[i] &gt; high, high = corners[i] }
+<a href=#208 id=208 data-nosnippet>208</a>        }}
+<a href=#209 id=209 data-nosnippet>209</a>        <span class="comment">// The two colors with the middle level between them.
+<a href=#210 id=210 data-nosnippet>210</a>        </span><span class="kw">let </span>paper = (<a href="#204">low</a> + ((<a href="#204">high</a> - <a href="#204">low</a>) &gt;&gt; <span class="number">1</span>)) &amp; <span class="number">0xF0</span>;
+<a href=#211 id=211 data-nosnippet>211</a>
+<a href=#212 id=212 data-nosnippet>212</a>        <span class="comment">// The levels over the paper, and their steps, with 8 bits of fraction,
+<a href=#213 id=213 data-nosnippet>213</a>        // so that comparing a level only needs its high byte.
+<a href=#214 id=214 data-nosnippet>214</a>        </span><span class="kw">let </span>[a, b, c, d] = <a href="#199">corners</a>;
+<a href=#215 id=215 data-nosnippet>215</a>        <span class="kw">let </span><span class="kw-2">mut </span>start = ((<a href="#214">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html#method.wrapping_sub">wrapping_sub</a>(<a href="#210">paper</a>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u16.html">u16</a>) &lt;&lt; <span class="number">8 </span>| <span class="number">0x80</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a>;
+<a href=#216 id=216 data-nosnippet>216</a>        <span class="kw">let </span><span class="kw-2">mut </span>step = (<a href="#214">b</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a> - <a href="#214">a</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a>) &lt;&lt; <span class="number">5</span>;
+<a href=#217 id=217 data-nosnippet>217</a>        <span class="kw">let </span>start_step = (<a href="#214">c</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a> - <a href="#214">a</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a>) &lt;&lt; <span class="number">5</span>;
+<a href=#218 id=218 data-nosnippet>218</a>        <span class="kw">let </span>step_step = ((<a href="#214">d</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a> - <a href="#214">c</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a>) - (<a href="#214">b</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a> - <a href="#214">a</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.i16.html">i16</a>)) &lt;&lt; <span class="number">2</span>;
+<a href=#219 id=219 data-nosnippet>219</a>
+<a href=#220 id=220 data-nosnippet>220</a>        <span class="kw">let </span><span class="kw-2">mut </span>lines = [<span class="number">0</span>; <span class="number">8</span>];
+<a href=#221 id=221 data-nosnippet>221</a>        <a href="../../../../../devela_micros/_devela/macro.whilst.html">whilst!</a> { y <span class="kw">in </span><span class="number">0</span>..<span class="number">8</span>; {
+<a href=#222 id=222 data-nosnippet>222</a>            <span class="kw">let </span>thresholds = <span class="kw-2">&amp;</span>BAYER[y &amp; <span class="number">3</span>];
+<a href=#223 id=223 data-nosnippet>223</a>            <span class="kw">let </span>(<span class="kw-2">mut </span>level, <span class="kw-2">mut </span>line) = (start, <span class="number">0</span>);
+<a href=#224 id=224 data-nosnippet>224</a>            <span class="kw">let </span><span class="kw-2">mut </span>half = <span class="number">0_u8</span>;
+<a href=#225 id=225 data-nosnippet>225</a>            <span class="kw">while </span>half &lt; <span class="number">2 </span>{
+<a href=#226 id=226 data-nosnippet>226</a>                <span class="macro">whilst!</span> { x <span class="kw">in </span><span class="number">0</span>..<span class="number">4</span>; {
+<a href=#227 id=227 data-nosnippet>227</a>                    line = line &lt;&lt; <span class="number">1 </span>| ((level &gt;&gt; <span class="number">8</span>) <span class="kw">as </span>i8 &gt; thresholds[x]) <span class="kw">as </span>u8;
+<a href=#228 id=228 data-nosnippet>228</a>                    level = level.wrapping_add(step);
+<a href=#229 id=229 data-nosnippet>229</a>                }}
+<a href=#230 id=230 data-nosnippet>230</a>                half += <span class="number">1</span>;
+<a href=#231 id=231 data-nosnippet>231</a>            }
+<a href=#232 id=232 data-nosnippet>232</a>            lines[y] = line;
+<a href=#233 id=233 data-nosnippet>233</a>            start = start.wrapping_add(start_step);
+<a href=#234 id=234 data-nosnippet>234</a>            step = step.wrapping_add(step_step);
+<a href=#235 id=235 data-nosnippet>235</a>        }}
+<a href=#236 id=236 data-nosnippet>236</a>        (<a href="#210">paper</a> &gt;&gt; <span class="number">4</span>, <a href="#220">lines</a>)
+<a href=#237 id=237 data-nosnippet>237</a>    }
+<a href=#238 id=238 data-nosnippet>238</a>
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="doccomment">/// The offset of a bitmap byte. Expects `column &lt; 32` and `y &lt; 192`.
+<a href=#240 id=240 data-nosnippet>240</a>    </span><span class="kw">const fn </span>offset(column: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, y: <a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/core/primitive.usize.html">usize</a> {
+<a href=#241 id=241 data-nosnippet>241</a>        <span class="comment">// The high byte is the third and the line of the cell, and the low byte the rest.
+<a href=#242 id=242 data-nosnippet>242</a>        </span><span class="kw">let </span>high = (<a href="#240">y</a> &amp; <span class="number">0xC0</span>) &gt;&gt; <span class="number">3 </span>| (<a href="#240">y</a> &amp; <span class="number">7</span>);
+<a href=#243 id=243 data-nosnippet>243</a>        <span class="kw">let </span>low = (<a href="#240">y</a> &amp; <span class="number">0x38</span>) &lt;&lt; <span class="number">2 </span>| <a href="#240">column</a>;
+<a href=#244 id=244 data-nosnippet>244</a>        <a href="https://doc.rust-lang.org/nightly/core/primitive.u16.html">u16</a>::<a href="https://doc.rust-lang.org/nightly/core/primitive.u16.html#method.from_be_bytes">from_be_bytes</a>([<a href="#242">high</a>, <a href="#243">low</a>]) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.usize.html">usize</a>
+<a href=#245 id=245 data-nosnippet>245</a>    }
+<a href=#246 id=246 data-nosnippet>246</a>}
+<a href=#247 id=247 data-nosnippet>247</a>
+<a href=#248 id=248 data-nosnippet>248</a><span class="kw">impl </span><a href="../../../../../devela_micros/_devela/trait.Canvas.html">Canvas</a> <span class="kw">for </span><a href="#43-46">SpectrumPixelCanvas</a>&lt;<span class="lifetime">'_</span>&gt; {
+<a href=#249 id=249 data-nosnippet>249</a>    <span class="kw">type </span>Unit = <a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>;
+<a href=#250 id=250 data-nosnippet>250</a>    <span class="kw">type </span>Color = <a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html">bool</a>;
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw">type </span>Error = !;
+<a href=#252 id=252 data-nosnippet>252</a>
+<a href=#253 id=253 data-nosnippet>253</a>    <span class="kw">fn </span>canvas_extent(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <a href="../../../../../devela_micros/_devela/type.Extent2.html">Extent2</a>&lt;<a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>&gt; {
+<a href=#254 id=254 data-nosnippet>254</a>        <a href="../../../../../devela_micros/_devela/type.Extent2.html">Extent2</a>::<a href="../../../../../devela_micros/_devela/struct.Extent.html#method.new">new</a>([<span class="self">Self</span>::<a href="#50">WIDTH</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>, <span class="self">Self</span>::<a href="#52">HEIGHT</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>])
+<a href=#255 id=255 data-nosnippet>255</a>    }
+<a href=#256 id=256 data-nosnippet>256</a>    <span class="kw">fn </span>canvas_clear(<span class="kw-2">&amp;mut </span><span class="self">self</span>, ink: <a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html">bool</a>) -&gt; <a class="prelude-ty" href="../../../../../devela_micros/_devela/enum.Result.html">Result</a>&lt;(), !&gt; {
+<a href=#257 id=257 data-nosnippet>257</a>        <a class="self" href="#256">self</a>.<a href="#99-102">fill</a>(<a href="#256">ink</a>);
+<a href=#258 id=258 data-nosnippet>258</a>        <a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Result.html">Ok</a>(())
+<a href=#259 id=259 data-nosnippet>259</a>    }
+<a href=#260 id=260 data-nosnippet>260</a>    <span class="kw">fn </span>canvas_set_color(<span class="kw-2">&amp;mut </span><span class="self">self</span>, pos: <a href="../../../../../devela_micros/_devela/type.Position2.html">Position2</a>&lt;<a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>&gt;, ink: <a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html">bool</a>) -&gt; <a class="prelude-ty" href="../../../../../devela_micros/_devela/enum.Result.html">Result</a>&lt;(), !&gt; {
+<a href=#261 id=261 data-nosnippet>261</a>        <span class="kw">if </span><a href="#260">pos</a>.<a href="../../../../../devela_micros/_devela/struct.Position.html#method.x">x</a>() &lt; <span class="self">Self</span>::<a href="#50">WIDTH</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a> &amp;&amp; <a href="#260">pos</a>.<a href="../../../../../devela_micros/_devela/struct.Position.html#method.y">y</a>() &lt; <span class="self">Self</span>::<a href="#52">HEIGHT</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a> {
+<a href=#262 id=262 data-nosnippet>262</a>            <a class="self" href="#260">self</a>.<a href="#93-97">set</a>(<a href="#260">pos</a>.<a href="../../../../../devela_micros/_devela/struct.Position.html#method.x">x</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, <a href="#260">pos</a>.<a href="../../../../../devela_micros/_devela/struct.Position.html#method.y">y</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, <a href="#260">ink</a>);
+<a href=#263 id=263 data-nosnippet>263</a>        }
+<a href=#264 id=264 data-nosnippet>264</a>        <a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Result.html">Ok</a>(())
+<a href=#265 id=265 data-nosnippet>265</a>    }
+<a href=#266 id=266 data-nosnippet>266</a>    <span class="kw">fn </span>canvas_fill_region(<span class="kw-2">&amp;mut </span><span class="self">self</span>, region: <a href="../../../../../devela_micros/_devela/type.RegionS2.html">RegionS2</a>&lt;<a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>&gt;, ink: <a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html">bool</a>) -&gt; <a class="prelude-ty" href="../../../../../devela_micros/_devela/enum.Result.html">Result</a>&lt;(), !&gt; {
+<a href=#267 id=267 data-nosnippet>267</a>        <span class="kw">let </span>(w, h) = (<span class="self">Self</span>::<a href="#50">WIDTH</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>, <span class="self">Self</span>::<a href="#52">HEIGHT</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>);
+<a href=#268 id=268 data-nosnippet>268</a>        <span class="kw">let </span>(x0, x1) = (<a href="#266">region</a>.<a href="../../../../../devela_micros/_devela/struct.Region.html#method.x">x</a>().<a href="../../../../../devela_micros/_devela/trait.Ord.html">min</a>(<a href="#267">w</a>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u16.html">u16</a>, <a href="#266">region</a>.<a href="../../../../../devela_micros/_devela/struct.Region.html#method.x">x</a>().<a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html#method.saturating_add">saturating_add</a>(<a href="#266">region</a>.<a href="../../../../../devela_micros/_devela/struct.Region.html#method.w">w</a>()).<a href="../../../../../devela_micros/_devela/trait.Ord.html">min</a>(<a href="#267">w</a>));
+<a href=#269 id=269 data-nosnippet>269</a>        <span class="kw">let </span>(y0, y1) = (<a href="#266">region</a>.<a href="../../../../../devela_micros/_devela/struct.Region.html#method.y">y</a>().<a href="../../../../../devela_micros/_devela/trait.Ord.html">min</a>(<a href="#267">h</a>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, <a href="#266">region</a>.<a href="../../../../../devela_micros/_devela/struct.Region.html#method.y">y</a>().<a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html#method.saturating_add">saturating_add</a>(<a href="#266">region</a>.<a href="../../../../../devela_micros/_devela/struct.Region.html#method.h">h</a>()).<a href="../../../../../devela_micros/_devela/trait.Ord.html">min</a>(<a href="#267">h</a>));
+<a href=#270 id=270 data-nosnippet>270</a>        <a href="../../../../../devela_micros/_devela/macro.is.html">is!</a> { x0 &gt;= x1 <span class="kw">as </span>u16, <span class="kw">return </span><span class="prelude-val">Ok</span>(()) }
+<a href=#271 id=271 data-nosnippet>271</a>        <span class="comment">// The first and last bytes can be partial.
+<a href=#272 id=272 data-nosnippet>272</a>        </span><span class="kw">let </span>(first, last) = ((<a href="#268">x0</a> &gt;&gt; <span class="number">3</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, ((<a href="#268">x1</a> - <span class="number">1</span>) &gt;&gt; <span class="number">3</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>);
+<a href=#273 id=273 data-nosnippet>273</a>        <span class="kw">let </span>(first_mask, last_mask) = (<span class="number">0xFF_u8 </span>&gt;&gt; (<a href="#268">x0</a> &amp; <span class="number">7</span>), <span class="number">0xFF_u8 </span>&lt;&lt; (<span class="number">7 </span>- ((<a href="#268">x1</a> - <span class="number">1</span>) &amp; <span class="number">7</span>)));
+<a href=#274 id=274 data-nosnippet>274</a>        <a href="../../../../../devela_micros/_devela/macro.whilst.html">whilst!</a> { y <span class="kw">in </span><a href="#269">y0</a>,..y1 <span class="kw">as </span>u8; {
+<a href=#275 id=275 data-nosnippet>275</a>            <span class="kw">let </span>start = <span class="self">Self</span>::offset(<span class="number">0</span>, y);
+<a href=#276 id=276 data-nosnippet>276</a>            <span class="macro">whilst!</span> { column <span class="kw">in </span>first,..last + <span class="number">1</span>; {
+<a href=#277 id=277 data-nosnippet>277</a>                <span class="kw">let </span><span class="kw-2">mut </span>mask = <span class="number">0xFF</span>;
+<a href=#278 id=278 data-nosnippet>278</a>                <span class="macro">is!</span> { column == first, mask &amp;= first_mask }
+<a href=#279 id=279 data-nosnippet>279</a>                <span class="macro">is!</span> { column == last, mask &amp;= last_mask }
+<a href=#280 id=280 data-nosnippet>280</a>                <span class="kw">let </span>byte = <span class="kw-2">&amp;mut </span><span class="self">self</span>.bitmap[start + column <span class="kw">as </span>usize];
+<a href=#281 id=281 data-nosnippet>281</a>                <span class="kw-2">*</span>byte = <span class="macro">is!</span>[ink, <span class="kw-2">*</span>byte | mask, <span class="kw-2">*</span>byte &amp; !mask];
+<a href=#282 id=282 data-nosnippet>282</a>            }}
+<a href=#283 id=283 data-nosnippet>283</a>        }}
+<a href=#284 id=284 data-nosnippet>284</a>        <a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Result.html">Ok</a>(())
+<a href=#285 id=285 data-nosnippet>285</a>    }
+<a href=#286 id=286 data-nosnippet>286</a>}
+<a href=#287 id=287 data-nosnippet>287</a><span class="kw">impl </span><a href="../../../../../devela_micros/_devela/trait.CanvasRead.html">CanvasRead</a> <span class="kw">for </span><a href="#43-46">SpectrumPixelCanvas</a>&lt;<span class="lifetime">'_</span>&gt; {
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">fn </span>canvas_get_color(<span class="kw-2">&amp;</span><span class="self">self</span>, pos: <a href="../../../../../devela_micros/_devela/type.Position2.html">Position2</a>&lt;<a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a>&gt;) -&gt; <a class="prelude-ty" href="../../../../../devela_micros/_devela/enum.Result.html">Result</a>&lt;<a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html">bool</a>, !&gt; {
+<a href=#289 id=289 data-nosnippet>289</a>        <span class="kw">if </span><a href="#288">pos</a>.<a href="../../../../../devela_micros/_devela/struct.Position.html#method.x">x</a>() &lt; <span class="self">Self</span>::<a href="#50">WIDTH</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a> &amp;&amp; <a href="#288">pos</a>.<a href="../../../../../devela_micros/_devela/struct.Position.html#method.y">y</a>() &lt; <span class="self">Self</span>::<a href="#52">HEIGHT</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html">u32</a> {
+<a href=#290 id=290 data-nosnippet>290</a>            <a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Result.html">Ok</a>(<a class="self" href="#288">self</a>.<a href="#88-91">get</a>(<a href="#288">pos</a>.<a href="../../../../../devela_micros/_devela/struct.Position.html#method.x">x</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>, <a href="#288">pos</a>.<a href="../../../../../devela_micros/_devela/struct.Position.html#method.y">y</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/primitive.u8.html">u8</a>) == <a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Option.html">Some</a>(<span class="bool-val">true</span>))
+<a href=#291 id=291 data-nosnippet>291</a>        } <span class="kw">else </span>{
+<a href=#292 id=292 data-nosnippet>292</a>            <a class="prelude-val" href="../../../../../devela_micros/_devela/enum.Result.html">Ok</a>(<span class="bool-val">false</span>) <span class="comment">// outside the display reads as paper
+<a href=#293 id=293 data-nosnippet>293</a>        </span>}
+<a href=#294 id=294 data-nosnippet>294</a>    }
+<a href=#295 id=295 data-nosnippet>295</a>}
+<a href=#296 id=296 data-nosnippet>296</a><span class="attr">#[cfg(feature = <span class="string">"image"</span>)]
+<a href=#297 id=297 data-nosnippet>297</a></span><span class="kw">impl </span><a href="../../../../../devela_micros/_devela/trait.CanvasRaster.html">CanvasRaster</a> <span class="kw">for </span><a href="#43-46">SpectrumPixelCanvas</a>&lt;<span class="lifetime">'_</span>&gt; {}
+<a href=#298 id=298 data-nosnippet>298</a>
+<a href=#299 id=299 data-nosnippet>299</a><span class="attr">#[cfg(all(test, feature = <span class="string">"image"</span>, feature = <span class="string">"spectrum"</span>))]
+<a href=#300 id=300 data-nosnippet>300</a></span><span class="kw">mod </span>_test {
+<a href=#301 id=301 data-nosnippet>301</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#302 id=302 data-nosnippet>302</a>    <span class="kw">use crate</span>::{ComputerSpectrum48 <span class="kw">as </span>S, SpectrumColor <span class="kw">as </span>Color};
+<a href=#303 id=303 data-nosnippet>303</a>    <span class="kw">use </span>devela::{CanvasRasterExt, pos, region};
+<a href=#304 id=304 data-nosnippet>304</a>
+<a href=#305 id=305 data-nosnippet>305</a>    <span class="kw">const </span>ATTR: SpectrumAttribute = SpectrumAttribute::new(Color::White, Color::Black);
+<a href=#306 id=306 data-nosnippet>306</a>
+<a href=#307 id=307 data-nosnippet>307</a>    <span class="attr">#[test]
+<a href=#308 id=308 data-nosnippet>308</a>    </span><span class="kw">fn </span>pixels_and_layout() {
+<a href=#309 id=309 data-nosnippet>309</a>        <span class="kw">for </span>(column, y) <span class="kw">in </span>[(<span class="number">0</span>, <span class="number">0</span>), (<span class="number">31</span>, <span class="number">191</span>), (<span class="number">5</span>, <span class="number">77</span>), (<span class="number">17</span>, <span class="number">130</span>)] {
+<a href=#310 id=310 data-nosnippet>310</a>            <span class="kw">let </span>offset = SpectrumPixelCanvas::offset(column, y);
+<a href=#311 id=311 data-nosnippet>311</a>            <span class="macro">assert_eq!</span>(<span class="prelude-val">Some</span>(offset <span class="kw">as </span>u16), S::bitmap_offset(column, y));
+<a href=#312 id=312 data-nosnippet>312</a>        }
+<a href=#313 id=313 data-nosnippet>313</a>        <span class="kw">let </span><span class="kw-2">mut </span>screen = [<span class="number">0</span>; <span class="number">6912</span>];
+<a href=#314 id=314 data-nosnippet>314</a>        <span class="kw">let </span><span class="kw-2">mut </span>canvas = SpectrumPixelCanvas::new(<span class="kw-2">&amp;mut </span>screen);
+<a href=#315 id=315 data-nosnippet>315</a>        canvas.attrs().fill(ATTR);
+<a href=#316 id=316 data-nosnippet>316</a>        <span class="kw">let </span><span class="prelude-val">Ok</span>(()) = canvas.canvas_set_color(<span class="macro">pos!</span>[<span class="number">200</span>, <span class="number">100</span>], <span class="bool-val">true</span>);
+<a href=#317 id=317 data-nosnippet>317</a>        <span class="kw">let </span><span class="prelude-val">Ok</span>(()) = canvas.canvas_set_color(<span class="macro">pos!</span>[<span class="number">256</span>, <span class="number">0</span>], <span class="bool-val">true</span>); <span class="comment">// outside
+<a href=#318 id=318 data-nosnippet>318</a>        </span><span class="macro">assert_eq!</span>(canvas.canvas_get_color(<span class="macro">pos!</span>[<span class="number">200</span>, <span class="number">100</span>]), <span class="prelude-val">Ok</span>(<span class="bool-val">true</span>));
+<a href=#319 id=319 data-nosnippet>319</a>        <span class="macro">assert_eq!</span>(canvas.canvas_get_color(<span class="macro">pos!</span>[<span class="number">0</span>, <span class="number">1</span>]), <span class="prelude-val">Ok</span>(<span class="bool-val">false</span>));
+<a href=#320 id=320 data-nosnippet>320</a>        canvas.set_cell(<span class="number">32</span>, <span class="number">0</span>, [<span class="number">0xFF</span>; <span class="number">8</span>]); <span class="comment">// outside
+<a href=#321 id=321 data-nosnippet>321</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>line = [[<span class="number">0</span>; <span class="number">3</span>]; <span class="number">256</span>];
+<a href=#322 id=322 data-nosnippet>322</a>        <span class="macro">assert!</span>(S::screen_line_rgb8(<span class="kw-2">&amp;</span>screen, <span class="number">100</span>, <span class="bool-val">false</span>, <span class="kw-2">&amp;mut </span>line));
+<a href=#323 id=323 data-nosnippet>323</a>        <span class="kw">for </span>(x, color) <span class="kw">in </span>line.into_iter().enumerate() {
+<a href=#324 id=324 data-nosnippet>324</a>            <span class="macro">assert_eq!</span>(color == Color::White.to_rgb8(<span class="bool-val">false</span>), x == <span class="number">200</span>);
+<a href=#325 id=325 data-nosnippet>325</a>        }
+<a href=#326 id=326 data-nosnippet>326</a>        <span class="macro">assert_eq!</span>(screen[..<span class="number">6144</span>].iter().map(|b| b.count_ones()).sum::&lt;u32&gt;(), <span class="number">1</span>);
+<a href=#327 id=327 data-nosnippet>327</a>    }
+<a href=#328 id=328 data-nosnippet>328</a>
+<a href=#329 id=329 data-nosnippet>329</a>    <span class="attr">#[test]
+<a href=#330 id=330 data-nosnippet>330</a>    </span><span class="kw">fn </span>regions_agree_with_pixels() {
+<a href=#331 id=331 data-nosnippet>331</a>        <span class="kw">let </span>regions = [
+<a href=#332 id=332 data-nosnippet>332</a>            <span class="macro">region!</span>(<span class="number">0</span>, <span class="number">0</span>, <span class="number">256</span>, <span class="number">192</span>),
+<a href=#333 id=333 data-nosnippet>333</a>            <span class="macro">region!</span>(<span class="number">3</span>, <span class="number">5</span>, <span class="number">2</span>, <span class="number">9</span>),
+<a href=#334 id=334 data-nosnippet>334</a>            <span class="macro">region!</span>(<span class="number">6</span>, <span class="number">60</span>, <span class="number">11</span>, <span class="number">10</span>),
+<a href=#335 id=335 data-nosnippet>335</a>            <span class="macro">region!</span>(<span class="number">8</span>, <span class="number">0</span>, <span class="number">8</span>, <span class="number">1</span>),
+<a href=#336 id=336 data-nosnippet>336</a>            <span class="macro">region!</span>(<span class="number">250</span>, <span class="number">180</span>, <span class="number">100</span>, <span class="number">100</span>),
+<a href=#337 id=337 data-nosnippet>337</a>            <span class="macro">region!</span>(<span class="number">256</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>),
+<a href=#338 id=338 data-nosnippet>338</a>            <span class="macro">region!</span>(<span class="number">9</span>, <span class="number">9</span>, <span class="number">0</span>, <span class="number">4</span>),
+<a href=#339 id=339 data-nosnippet>339</a>            <span class="macro">region!</span>(<span class="number">3</span>, <span class="number">200</span>, <span class="number">4</span>, <span class="number">4</span>),
+<a href=#340 id=340 data-nosnippet>340</a>        ];
+<a href=#341 id=341 data-nosnippet>341</a>        <span class="kw">for </span>region <span class="kw">in </span>regions {
+<a href=#342 id=342 data-nosnippet>342</a>            <span class="kw">let </span>(<span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b) = ([<span class="number">0x5A</span>; <span class="number">6912</span>], [<span class="number">0x5A</span>; <span class="number">6912</span>]);
+<a href=#343 id=343 data-nosnippet>343</a>            <span class="kw">for </span>ink <span class="kw">in </span>[<span class="bool-val">true</span>, <span class="bool-val">false</span>] {
+<a href=#344 id=344 data-nosnippet>344</a>                <span class="kw">let </span><span class="prelude-val">Ok</span>(()) = SpectrumPixelCanvas::new(<span class="kw-2">&amp;mut </span>a).canvas_fill_region(region, ink);
+<a href=#345 id=345 data-nosnippet>345</a>                <span class="kw">let </span><span class="kw-2">mut </span>canvas = SpectrumPixelCanvas::new(<span class="kw-2">&amp;mut </span>b);
+<a href=#346 id=346 data-nosnippet>346</a>                <span class="kw">for </span>y <span class="kw">in </span>region.y()..region.y() + region.h() {
+<a href=#347 id=347 data-nosnippet>347</a>                    <span class="kw">for </span>x <span class="kw">in </span>region.x()..region.x() + region.w() {
+<a href=#348 id=348 data-nosnippet>348</a>                        <span class="kw">let </span><span class="prelude-val">Ok</span>(()) = canvas.canvas_set_color(<span class="macro">pos!</span>[x, y], ink);
+<a href=#349 id=349 data-nosnippet>349</a>                    }
+<a href=#350 id=350 data-nosnippet>350</a>                }
+<a href=#351 id=351 data-nosnippet>351</a>                <span class="macro">assert_eq!</span>(a, b, <span class="string">"{region:?}"</span>);
+<a href=#352 id=352 data-nosnippet>352</a>            }
+<a href=#353 id=353 data-nosnippet>353</a>        }
+<a href=#354 id=354 data-nosnippet>354</a>        <span class="kw">let </span><span class="kw-2">mut </span>screen = [<span class="number">0</span>; <span class="number">6912</span>];
+<a href=#355 id=355 data-nosnippet>355</a>        <span class="kw">let </span><span class="kw-2">mut </span>canvas = SpectrumPixelCanvas::new(<span class="kw-2">&amp;mut </span>screen);
+<a href=#356 id=356 data-nosnippet>356</a>        <span class="kw">let </span><span class="prelude-val">Ok</span>(()) = canvas.canvas_draw_line(<span class="macro">pos!</span>[<span class="number">0</span>, <span class="number">0</span>], <span class="macro">pos!</span>[<span class="number">191</span>, <span class="number">191</span>], <span class="bool-val">true</span>);
+<a href=#357 id=357 data-nosnippet>357</a>        <span class="macro">assert!</span>((<span class="number">0</span>..<span class="number">192</span>).all(|i| canvas.get(i, i) == <span class="prelude-val">Some</span>(<span class="bool-val">true</span>)));
+<a href=#358 id=358 data-nosnippet>358</a>    }
+<a href=#359 id=359 data-nosnippet>359</a>
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="attr">#[test]
+<a href=#361 id=361 data-nosnippet>361</a>    </span><span class="kw">fn </span>dither_mixes_in_proportion() {
+<a href=#362 id=362 data-nosnippet>362</a>        <span class="kw">let </span>ink = |lines: [u8; <span class="number">8</span>]| lines.iter().map(|b| b.count_ones()).sum::&lt;u32&gt;();
+<a href=#363 id=363 data-nosnippet>363</a>        <span class="comment">// a flat cell: 4 pixels of ink for each step
+<a href=#364 id=364 data-nosnippet>364</a>        </span><span class="kw">for </span>level <span class="kw">in </span><span class="number">0</span>..=<span class="number">255_u8 </span>{
+<a href=#365 id=365 data-nosnippet>365</a>            <span class="kw">let </span>(color, lines) = SpectrumPixelCanvas::dither([level; <span class="number">4</span>]);
+<a href=#366 id=366 data-nosnippet>366</a>            <span class="macro">assert_eq!</span>(u32::from(level), u32::from(color) * <span class="number">16 </span>+ ink(lines) / <span class="number">4</span>);
+<a href=#367 id=367 data-nosnippet>367</a>        }
+<a href=#368 id=368 data-nosnippet>368</a>        <span class="comment">// steep cells keep the direction, and leave out what is over or under
+<a href=#369 id=369 data-nosnippet>369</a>        </span><span class="kw">let </span>(color, lines) = SpectrumPixelCanvas::dither([<span class="number">0</span>, <span class="number">200</span>, <span class="number">0</span>, <span class="number">200</span>]);
+<a href=#370 id=370 data-nosnippet>370</a>        <span class="macro">assert_eq!</span>((color, lines.map(|l| l &amp; <span class="number">0xE1</span>)), (<span class="number">6</span>, [<span class="number">1</span>; <span class="number">8</span>]));
+<a href=#371 id=371 data-nosnippet>371</a>    }
+<a href=#372 id=372 data-nosnippet>372</a>
+<a href=#373 id=373 data-nosnippet>373</a>    <span class="attr">#[test]
+<a href=#374 id=374 data-nosnippet>374</a>    </span><span class="kw">fn </span>levels_visit_corners_and_cells_in_order() {
+<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">let </span><span class="kw-2">mut </span>screen = [<span class="number">0</span>; <span class="number">6912</span>];
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="kw">let </span>(<span class="kw-2">mut </span>corners, <span class="kw-2">mut </span>cells) = (<span class="number">0_u16</span>, <span class="number">0_u16</span>);
+<a href=#377 id=377 data-nosnippet>377</a>        <span class="kw">let </span>level = |column: u8, row: u8| (column * <span class="number">3</span>).wrapping_add(row * <span class="number">4</span>) + <span class="number">20</span>;
+<a href=#378 id=378 data-nosnippet>378</a>        SpectrumPixelCanvas::new(<span class="kw-2">&amp;mut </span>screen).paint_levels(
+<a href=#379 id=379 data-nosnippet>379</a>            |column, row| {
+<a href=#380 id=380 data-nosnippet>380</a>                corners += <span class="number">1</span>;
+<a href=#381 id=381 data-nosnippet>381</a>                level(column, row)
+<a href=#382 id=382 data-nosnippet>382</a>            },
+<a href=#383 id=383 data-nosnippet>383</a>            |column, row, color| {
+<a href=#384 id=384 data-nosnippet>384</a>                <span class="macro">assert_eq!</span>(cells, u16::from(row) * <span class="number">32 </span>+ u16::from(column));
+<a href=#385 id=385 data-nosnippet>385</a>                cells += <span class="number">1</span>;
+<a href=#386 id=386 data-nosnippet>386</a>                SpectrumAttribute::from_u8(color)
+<a href=#387 id=387 data-nosnippet>387</a>            },
+<a href=#388 id=388 data-nosnippet>388</a>        );
+<a href=#389 id=389 data-nosnippet>389</a>        <span class="macro">assert_eq!</span>((corners, cells), (<span class="number">825</span>, <span class="number">768</span>));
+<a href=#390 id=390 data-nosnippet>390</a>        <span class="comment">// each cell gets its own corners
+<a href=#391 id=391 data-nosnippet>391</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>expected = [<span class="number">0</span>; <span class="number">6912</span>];
+<a href=#392 id=392 data-nosnippet>392</a>        SpectrumPixelCanvas::new(<span class="kw-2">&amp;mut </span>expected).paint_cells(|x, y| {
+<a href=#393 id=393 data-nosnippet>393</a>            <span class="kw">let </span>corners = [level(x, y), level(x + <span class="number">1</span>, y), level(x, y + <span class="number">1</span>), level(x + <span class="number">1</span>, y + <span class="number">1</span>)];
+<a href=#394 id=394 data-nosnippet>394</a>            <span class="kw">let </span>(color, lines) = SpectrumPixelCanvas::dither(corners);
+<a href=#395 id=395 data-nosnippet>395</a>            (lines, SpectrumAttribute::from_u8(color))
+<a href=#396 id=396 data-nosnippet>396</a>        });
+<a href=#397 id=397 data-nosnippet>397</a>        <span class="macro">assert_eq!</span>(screen, expected);
+<a href=#398 id=398 data-nosnippet>398</a>    }
+<a href=#399 id=399 data-nosnippet>399</a>}
+</code></pre></div></section></main></body></html>

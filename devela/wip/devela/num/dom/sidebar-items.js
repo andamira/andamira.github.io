@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["complex","fixed","float","frac","int"],"trait":["NumConst"],"type":["NoNum"]};

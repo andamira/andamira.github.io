@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["Alloc","AllocBump","AllocError","AllocGlobal","AllocLinuxMmap","AllocSystem","AllocWasm","BareBox","Boxed","MemLayout","MemLayoutError"],"trait":["Allocator","GlobalAlloc","Storage"],"type":["Bare"]};

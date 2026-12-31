@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["CONST",1],["is",1],["unwrap",1],["whilst",1]],"mod":["base","meta","rust"],"trait":["ConstInit"]};
